@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here.
 
+## v0.7.0 - DSH Plugin Bundle
+
+Release date: 2026-12-20
+
+- Added a `dsh.bundle` manifest so `@agent-shells/powershell-skills` installs as a DeepSeek Harness plugin: `dsh plugin --profile <name> add @agent-shells/powershell-skills`.
+- Added `index.js`, a cordis plugin entry that mounts a dedicated `dsh-skill-filesystem` provider over the bundled `adapters/dsh/` skill directory; `cordis.patch.yml` inserts the plugin row into a profile.
+- The package is now ESM (`"type": "module"`); the npm CLI moved to `bin/powershell-skills.cjs` with no behavior change.
+- Declared `@deepseek-ai/dsh-skill-filesystem` as a direct dependency (`>=0.3.0-0 <0.4.0`) and added `dsh-plugin` ecosystem keywords.
+- CLI, installers, and skill behavior are unchanged; the disk-installer path (`powershell-skills install dsh`) remains supported.
+
 ## v0.6.1 - Trusted Publishing
 
 Release date: 2026-12-20

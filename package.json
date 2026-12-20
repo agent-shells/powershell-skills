@@ -1,15 +1,19 @@
 {
   "name": "@agent-shells/powershell-skills",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "PowerShell skills and guardrails for reliable Windows command execution by AI agents.",
   "license": "MIT",
+  "type": "module",
+  "main": "index.js",
   "bin": {
-    "powershell-skills": "bin/powershell-skills.js"
+    "powershell-skills": "bin/powershell-skills.cjs"
   },
   "files": [
     "adapters/",
     "bin/",
     "core/",
+    "index.js",
+    "cordis.patch.yml",
     "docs/adapters.md",
     "docs/architecture.md",
     "docs/compatibility.md",
@@ -26,7 +30,7 @@
   ],
   "scripts": {
     "test": "npm run test:npm",
-    "test:npm": "node tests/npm-cli-smoke.js"
+    "test:npm": "node tests/npm-cli-smoke.cjs"
   },
   "repository": {
     "type": "git",
@@ -39,6 +43,25 @@
   "engines": {
     "node": ">=18"
   },
+  "dependencies": {
+    "@deepseek-ai/dsh-skill-filesystem": ">=0.3.0-0 <0.4.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "dsh",
+    "powershell",
+    "windows",
+    "codex",
+    "claude-code",
+    "ai-agents",
+    "agent-skills"
+  ],
   "publishConfig": {
     "access": "public"
   }

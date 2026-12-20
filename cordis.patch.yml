@@ -1,0 +1,3 @@
+- insert:
+    - id: powershell-command-runner
+      name: '@agent-shells/powershell-skills'

@@ -54,6 +54,18 @@ DSH discovers skills from `~/.dsh/skills` (user), `<project>/.dsh/skills` or `<p
 
 When installed globally, the installer bundles `core/` inside the skill directory and rewrites core references to skill-relative `core/...` paths, because DSH resolves skill-relative resources against the installed skill directory.
 
+## DeepSeek Harness plugin bundle
+
+The npm package also declares a `dsh.bundle` manifest, so it installs as a DSH plugin:
+
+```powershell
+dsh plugin --profile web add @agent-shells/powershell-skills
+```
+
+The plugin entry (`index.js`) mounts a dedicated `dsh-skill-filesystem` provider over the bundled `adapters/dsh/` directory, registering the same `powershell-command-runner` skill from the installed package. `cordis.patch.yml` inserts the plugin row into a profile composition. This is the installation contract used by community plugin indexes such as the awesome-dsh-plugin list.
+
+The disk installer (`powershell-skills install dsh`) remains supported and unaffected.
+
 ## Refreshing Discovery
 
 After installing or updating, restart the agent or start a new session so the skill index refreshes.
