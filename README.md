@@ -1,5 +1,7 @@
 # powershell-skills
 
+English | [中文](README.zh.md)
+
 PowerShell skills and guardrails for reliable Windows command execution by AI agents.
 
 [![npm version](https://img.shields.io/npm/v/@agent-shells/powershell-skills.svg)](https://www.npmjs.com/package/@agent-shells/powershell-skills)
@@ -42,7 +44,7 @@ powershell-skills install dsh
 Install from a specific tag or branch:
 
 ```powershell
-npm install -g github:agent-shells/powershell-skills#v0.7.0
+npm install -g github:agent-shells/powershell-skills#v0.7.1
 ```
 
 ## Features
@@ -76,7 +78,22 @@ The project is tested on:
 - PowerShell 7 through `pwsh`.
 - Node.js 18+ for the npm CLI wrapper.
 
-The npm layer is distribution and install UX. PowerShell scripts remain the compatibility source of truth. See [compatibility and verification](docs/compatibility.md).
+## Windows Failures and Safe Shapes
+
+These are recurring failure shapes the skill targets. Error excerpts come from smoke-test fixtures and the [failure corpus](core/failure-corpus/cases/); the matching guidance lives in the [pattern catalog](core/pattern-catalog/).
+
+| Failing shape | What you see | Safer shape |
+| --- | --- | --- |
+| `git status && npm test` in Windows PowerShell 5.1 | `The token '&&' is not a valid statement separator in this version.` | Use `;` or `if ($LASTEXITCODE -eq 0) { ... }`; avoid Bash-only `rm -rf`. |
+| `rg MARKER C:\Projects\example` when `rg` is not installed | `The term 'rg' is not recognized` | Run `Get-Command rg` first, or fall back to `Select-String`. |
+| `Get-Content C:\Projects\example path\file.txt` | `Cannot find path` | Quote the path and use `-LiteralPath 'C:\Projects\example path\file.txt'`. |
+| `$rows = foreach ($x in $items) { [pscustomobject]@{ name=$x } } \| Format-Table` | `An empty pipe element is not allowed.` | Assign the `foreach` output first, then pipe `$rows`. |
+| `python -c "print('中文输出')"` | `UnicodeEncodeError` or mojibake | Set `PYTHONIOENCODING=utf-8` and `PYTHONUTF8=1`. |
+| `Remove-Item $target -Recurse -Force` on a computed or wildcarded target | destructive command without resolved target verification | Resolve and verify the target inside the workspace first, then use `-LiteralPath`. |
+| A command that hangs or leaves child processes running | command never returns | Run it through `Invoke-AgentCommand.ps1` with a positive `timeout_seconds`; exit code `124` means timed out. |
+| Retrying the same command after a failure | same command text is retried unchanged | Classify first with `Classify-AgentFailure.ps1`; change the shape, and stop after the second failed shape. |
+
+Routine read-only cmdlets (`Test-Path`, `Resolve-Path`, `Get-Item`, `Get-ChildItem`, `Get-Content`, `Get-Command`, `Get-Location`, `Get-Process`, `Get-Service`, `Select-String`) run through the allowlisted `Invoke-AgentPowerShell.ps1`; external applications run through `Invoke-AgentCommand.ps1`. See [helper scripts](docs/helpers.md) and [the security model](docs/security-model.md).
 
 ## Commands
 
