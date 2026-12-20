@@ -352,9 +352,11 @@ try {
     Assert-True ($stdoutFailureResult.Data.classification -eq "path-handling") "Expected classification from stdout fallback"
 
     # Wall-clock and JSON duration include PowerShell startup, WMI, stream closing, and taskkill overhead.
-    $timeoutWallClockLimitMs = 7000
+    # Keep a wide margin under the nested child sleep so slow CI runners do not fail this check, while
+    # a regression that waits for the nested child (20s) still trips the 11s wall-clock limit.
+    $timeoutWallClockLimitMs = 11000
     $timeoutDurationLimitMs = $timeoutWallClockLimitMs
-    $nestedChildSleepSeconds = 12
+    $nestedChildSleepSeconds = 20
 
     $timeoutPath = Join-Path $workspace "timeout.json"
     $powerShellCommandLiteral = "'" + ($PowerShellCommand -replace "'", "''") + "'"
