@@ -7,7 +7,7 @@ on:
 
 permissions:
   id-token: write
-  contents: read
+  contents: write
 
 jobs:
   publish:
@@ -28,3 +28,52 @@ jobs:
 
       - name: Publish to npm with trusted publishing
         run: npm publish --provenance --access public
+
+      - name: Tag and create GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+
+          $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
+          $tag = "v$version"
+          Write-Host "Package version: $version (tag $tag)"
+
+          $existingTag = git ls-remote --tags origin "refs/tags/$tag"
+          if ($LASTEXITCODE -ne 0) { throw "git ls-remote failed" }
+          if ($existingTag) {
+            Write-Host "Tag $tag already exists on origin; skipping tag creation."
+          } else {
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a $tag -m "Release $tag"
+            if ($LASTEXITCODE -ne 0) { throw "git tag failed" }
+            git push origin "refs/tags/$tag"
+            if ($LASTEXITCODE -ne 0) { throw "git push tag failed" }
+          }
+
+          $existingRelease = gh release view $tag --repo $env:GITHUB_REPOSITORY --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "GitHub Release $tag already exists; skipping release creation."
+            exit 0
+          }
+
+          $title = $tag
+          $notesArgs = @('--generate-notes')
+          $notesFile = "docs/releases/$tag.md"
+          if (Test-Path -LiteralPath $notesFile) {
+            $notes = Get-Content -LiteralPath $notesFile -Encoding UTF8
+            if ($notes.Count -gt 0 -and $notes[0] -match '^#\s+(.+)$') {
+              $title = $Matches[1].Trim()
+              $trimmedNotes = Join-Path $env:RUNNER_TEMP "release-notes-$tag.md"
+              Set-Content -LiteralPath $trimmedNotes -Value ($notes | Select-Object -Skip 1) -Encoding UTF8
+              $notesFile = $trimmedNotes
+            }
+            $notesArgs = @('--notes-file', $notesFile)
+          }
+
+          $ghArgs = @('release', 'create', $tag, '--repo', $env:GITHUB_REPOSITORY, '--verify-tag', '--title', $title) + $notesArgs
+          gh @ghArgs
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
