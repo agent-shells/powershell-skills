@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here.
 
+## v0.7.1 - DSH Install Friction
+
+Release date: 2026-12-21
+
+- Moved `@deepseek-ai/dsh-skill-filesystem` from `dependencies` to `peerDependencies` (`>=0.3.0-0 <0.4.0`), matching the DeepSeek Harness plugin listing rule that official `@deepseek-ai/*` packages are provided by the host runtime. `dsh plugin add` now reports one host-provided peer instead of five dependency peer issues, and the plugin still mounts in DSH 0.3.0-rc.4.
+- Documented DSH's 24-hour release-age gate: `dsh plugin --profile web add @agent-shells/powershell-skills` (and `@latest`) only resolves versions published at least 24 hours ago, so on release day it could resolve an older release without a DSH bundle. `README.md` and `docs/adapters.md` now pin the current version and show how to verify the plugin in the composed profile.
+- No runtime behavior change.
+
 ## v0.7.0 - DSH Plugin Bundle
 
 Release date: 2026-12-20

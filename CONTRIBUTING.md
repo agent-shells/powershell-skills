@@ -54,7 +54,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerSh
 
 Maintainers publish through npm trusted publishing (OIDC); no npm token is stored for releases:
 
-1. Bump the version in `package.json` and add a `CHANGELOG.md` entry.
+1. Bump the version in `package.json`, add a `CHANGELOG.md` entry, and update the pinned DSH install version in `README.md` and `docs/adapters.md`.
 2. Add `docs/releases/v<version>.md` with the release notes (optional; without it the GitHub Release falls back to generated notes).
 3. Merge to `main`.
 4. Run the `Release` workflow manually (`workflow_dispatch`) on `main`.
