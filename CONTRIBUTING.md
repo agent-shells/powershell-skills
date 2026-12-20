@@ -50,6 +50,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerShellExe pwsh
 ```
 
+## Releasing
+
+Maintainers publish through npm trusted publishing (OIDC); no npm token is stored for releases:
+
+1. Bump the version in `package.json` and add a `CHANGELOG.md` entry.
+2. Merge to `main`.
+3. Create a GitHub release, or run the `Release` workflow manually (`workflow_dispatch`).
+
+The `Release` workflow runs the npm CLI tests and then publishes with provenance. The package's trusted publisher on npmjs.com must stay configured for `agent-shells/powershell-skills` with the `release.yml` workflow.
+
 ## Pull Request Expectations
 
 - Keep changes focused.

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here.
 
+## v0.6.1 - Trusted Publishing
+
+Release date: 2026-12-20
+
+- Added `.github/workflows/release.yml`: npm trusted publishing (OIDC) with provenance, triggered by a GitHub release or manual dispatch, running npm CLI tests before publish.
+- Configured the npm trusted publisher for `agent-shells/powershell-skills` bound to the `release.yml` workflow; releases no longer need a stored npm token.
+- Runtime behavior unchanged from v0.6.
+
 ## v0.6 - DeepSeek Harness Adapter
 
 Release date: 2026-12-20
