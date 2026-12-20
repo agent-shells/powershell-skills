@@ -399,6 +399,7 @@ $requiredFiles = @(
     "docs\releases\v0.5.md",
     "docs\releases\v0.5.1.md",
     "docs\releases\v0.6.md",
+    "docs\releases\v0.6.1.md",
     "scripts\install-codex-local.ps1",
     "scripts\install-codex-global.ps1",
     "scripts\install-claude-global.ps1",
@@ -435,6 +436,7 @@ Assert-True ($readmeText.Contains("docs/releases/v0.4.md")) "README.md must link
 Assert-True ($readmeText.Contains("docs/releases/v0.5.md")) "README.md must link v0.5 release notes"
 Assert-True ($readmeText.Contains("docs/releases/v0.5.1.md")) "README.md must link v0.5.1 release notes"
 Assert-True ($readmeText.Contains("docs/releases/v0.6.md")) "README.md must link v0.6 release notes"
+Assert-True ($readmeText.Contains("docs/releases/v0.6.1.md")) "README.md must link v0.6.1 release notes"
 Assert-True ($readmeText.Contains("docs/compatibility.md")) "README.md must link compatibility docs"
 Assert-True ($readmeText.Contains("docs/adapters.md")) "README.md must link adapter docs"
 Assert-True ($readmeText.Contains("docs/field-tests/README.md")) "README.md must link field tests"

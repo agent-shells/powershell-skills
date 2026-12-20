@@ -120,6 +120,7 @@ Expected result:
 - [v0.5](docs/releases/v0.5.md): read-only PowerShell cmdlet helper.
 - [v0.5.1](docs/releases/v0.5.1.md): README and documentation polish.
 - [v0.6](docs/releases/v0.6.md): DeepSeek Harness (DSH) adapter.
+- [v0.6.1](docs/releases/v0.6.1.md): trusted publishing via GitHub Actions.
 
 ## Contributing and Security
 
