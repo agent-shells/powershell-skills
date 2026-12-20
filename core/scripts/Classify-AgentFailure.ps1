@@ -54,9 +54,9 @@ function Get-Classification {
     if ($Text -match 'An empty pipe element is not allowed|Unexpected token|positional parameter') { return "powershell-parser" }
     if ($Text -match 'Cannot find path|does not exist|Could not find a part of the path') { return "path-handling" }
     if ($Text -match 'not recognized as (the name of )?(a cmdlet|an internal or external command)|is not recognized') { return "tool-discovery" }
-    if ($Text -match 'UnicodeEncodeError|UnicodeDecodeError|encoding|codec') { return "encoding" }
+    if ($Text -match 'UnicodeEncodeError|UnicodeDecodeError|encoding|codec|mojibake|GBK|CP936|code page 936|\\uFFFD|\uFFFD') { return "encoding" }
     if ($Text -match 'Access is denied|UnauthorizedAccess|permission') { return "permission" }
-    if ($Text -match 'TIMEOUT|timed out|timeout') { return "timeout-and-process" }
+    if ($Text -match 'TIMEOUT|timed out|timeout|PERSISTENT_PWSH_TIMEOUT|PTY shell exited|terminal shell exited') { return "timeout-and-process" }
     if ($Text -match 'Remove-Item|recursive delete|destructive') { return "destructive-op-risk" }
     return "unknown"
 }

@@ -29,6 +29,7 @@ Classify command risk:
 - Follow Claude Code permission prompts; do not use this skill to bypass tool, OS, workspace, or user approval rules.
 - Check external tools with `../../../core/scripts/Test-AgentCommand.ps1` before relying on them in high-risk commands, or whenever availability or source is uncertain.
 - Check exact paths with `../../../core/scripts/Resolve-AgentPath.ps1` when spaces, non-ASCII characters, or destructive operations are involved.
+- Run `../../../core/scripts/Test-AgentScript.ps1` on generated `.ps1` scripts before executing anything that assigns variables or deletes files; it is a static check and never runs the script.
 - Classify repeated failures with `../../../core/scripts/Classify-AgentFailure.ps1`.
 - Use `../../../core/scripts/Invoke-AgentCommand.ps1` when structured stdout, stderr, exit code, timeout, cwd, or environment handling matters.
 - `Invoke-AgentCommand.ps1` runs Application commands only. Do not use it for PowerShell cmdlets, functions, or aliases; use normal PowerShell directly for cmdlets.
@@ -46,6 +47,7 @@ Classify command risk:
 - File operation safety: `../../../core/pattern-catalog/file-ops-safety.md`
 - Timeout and process handling: `../../../core/pattern-catalog/timeout-and-process.md`
 - Repeated failure: `../../../core/pattern-catalog/failure-retry.md`
+- PowerShell variables and error actions: `../../../core/pattern-catalog/powershell-variables.md`
 
 ## Claude Code Invocation
 
@@ -56,6 +58,7 @@ Do not require the human user to say "use PowerShell" before applying these rule
 ## Stop Rules
 
 - Do not repeat the same failed command shape.
+- Stop when a tool result adds no new information (for example only an incremented counter repeats); report the blocker instead of looping.
 - After the second failed command shape, stop and report the blocker unless new evidence changes the diagnosis.
 - Do not run destructive filesystem commands without resolved target validation.
 - Do not use helper scripts to bypass Claude Code permissions, OS permissions, or workspace restrictions.

@@ -20,6 +20,7 @@ function usage() {
     "",
     "Options:",
     "  --json                 Print machine-readable JSON.",
+    "  --env                  Include PowerShell environment details in doctor output.",
     "  --codex-home <path>    Override Codex home for install/doctor.",
     "  --claude-home <path>   Override Claude Code home for install/doctor.",
     "  --dsh-home <path>      Override DeepSeek Harness home for install/doctor.",
@@ -49,6 +50,7 @@ function targetList(target) {
 function parseArgs(argv) {
   const options = {
     json: false,
+    env: false,
     dryRun: false,
     force: false,
     skipInstall: false,
@@ -63,6 +65,8 @@ function parseArgs(argv) {
     const token = argv[i];
     if (token === "--json") {
       options.json = true;
+    } else if (token === "--env") {
+      options.env = true;
     } else if (token === "--dry-run") {
       options.dryRun = true;
     } else if (token === "--force") {
@@ -327,6 +331,31 @@ function addCheck(checks, id, status, message, details = {}) {
   checks.push({ id, status, message, ...details });
 }
 
+function probePowerShellEnvironment(executable, cwd) {
+  const script = [
+    "$o = @{};",
+    "$o.ps_version = $PSVersionTable.PSVersion.ToString();",
+    "$o.edition = [string]$PSVersionTable.PSEdition;",
+    "try { $o.console_code_page = [Console]::OutputEncoding.CodePage } catch { $o.console_code_page = $null };",
+    "$o.ansi_code_page = [System.Globalization.CultureInfo]::CurrentCulture.TextInfo.ANSICodePage;",
+    "$o.culture = [System.Globalization.CultureInfo]::CurrentCulture.Name;",
+    "try { $o.execution_policy = (Get-ExecutionPolicy).ToString() } catch { $o.execution_policy = $null };",
+    "$m = Get-Module -ListAvailable PSReadLine | Sort-Object Version -Descending | Select-Object -First 1;",
+    "if ($m) { $o.psreadline = $m.Version.ToString() } else { $o.psreadline = $null };",
+    "$o | ConvertTo-Json -Compress"
+  ].join(" ");
+  const result = runCapture(executable, ["-NoProfile", "-Command", script], cwd);
+  if (result.error || result.status !== 0) {
+    return { command: executable, available: false, reason: result.error ? result.error.message : (result.stderr || "exit " + result.status).trim() };
+  }
+  try {
+    const data = JSON.parse(result.stdout.trim());
+    return { command: executable, available: true, ...data };
+  } catch (error) {
+    return { command: executable, available: false, reason: "could not parse probe output: " + error.message };
+  }
+}
+
 function commandDoctor(options) {
   const checks = [];
   const requiredFiles = [
@@ -418,6 +447,12 @@ function commandDoctor(options) {
     },
     checks
   };
+  if (options.env) {
+    payload.environment = {
+      powershell: probePowerShellEnvironment(ps, packageRoot),
+      pwsh: probePowerShellEnvironment("pwsh", packageRoot)
+    };
+  }
 
   if (options.json) {
     writeJson(payload);
@@ -425,6 +460,14 @@ function commandDoctor(options) {
     process.stdout.write(`powershell-skills ${pkg.version}: ${status}\n`);
     for (const check of checks) {
       process.stdout.write(`[${check.status.toUpperCase()}] ${check.id}: ${check.message}\n`);
+    }
+    if (payload.environment) {
+      for (const [label, info] of Object.entries(payload.environment)) {
+        const detail = info && info.available
+          ? `PS ${info.ps_version} (${info.edition || "Desktop"}) | Console CP ${info.console_code_page} | ANSI CP ${info.ansi_code_page} | Culture ${info.culture} | PSReadLine ${info.psreadline || "n/a"} | ExecutionPolicy ${info.execution_policy || "n/a"}`
+          : `not available (${info && info.reason ? info.reason : "unknown"})`;
+        process.stdout.write(`[ENV] ${label}: ${detail}\n`);
+      }
     }
   }
 
