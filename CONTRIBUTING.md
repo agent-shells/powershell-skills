@@ -55,10 +55,13 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerSh
 Maintainers publish through npm trusted publishing (OIDC); no npm token is stored for releases:
 
 1. Bump the version in `package.json` and add a `CHANGELOG.md` entry.
-2. Merge to `main`.
-3. Create a GitHub release, or run the `Release` workflow manually (`workflow_dispatch`).
+2. Add `docs/releases/v<version>.md` with the release notes (optional; without it the GitHub Release falls back to generated notes).
+3. Merge to `main`.
+4. Run the `Release` workflow manually (`workflow_dispatch`) on `main`.
 
-The `Release` workflow runs the npm CLI tests and then publishes with provenance. The package's trusted publisher on npmjs.com must stay configured for `agent-shells/powershell-skills` with the `release.yml` workflow.
+The `Release` workflow runs the npm CLI tests and then publishes with provenance. After the npm publish succeeds, it creates and pushes the annotated tag `v<version>` and creates the GitHub Release: the first heading of `docs/releases/v<version>.md` becomes the release title and the rest becomes the release body. Creating a tag or release that already exists is skipped, so a manually created GitHub Release (`release: published`) still publishes to npm without duplicating them.
+
+The workflow needs `id-token: write` for npm trusted publishing and `contents: write` to push the tag and create the Release. The package's trusted publisher on npmjs.com must stay configured for `agent-shells/powershell-skills` with the `release.yml` workflow.
 
 ## Pull Request Expectations
 
