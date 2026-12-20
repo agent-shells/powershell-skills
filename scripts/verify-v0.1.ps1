@@ -339,6 +339,10 @@ function Test-IsolatedDshGlobalInstall {
         Assert-True (Test-Path -LiteralPath (Join-Path $tempTarget "core\execution-contract.md") -PathType Leaf) "DSH global install core contract is missing"
         Assert-True (Test-Path -LiteralPath (Join-Path $tempTarget ".powershell-skills-install.json") -PathType Leaf) "DSH global install marker is missing"
 
+        $dshSkillBytes = [IO.File]::ReadAllBytes((Join-Path $tempTarget "SKILL.md"))
+        $hasBom = ($dshSkillBytes.Length -ge 3 -and $dshSkillBytes[0] -eq 0xEF -and $dshSkillBytes[1] -eq 0xBB -and $dshSkillBytes[2] -eq 0xBF)
+        Assert-True (-not $hasBom) "DSH global install SKILL.md must not start with a UTF-8 BOM; DSH ignores frontmatter behind a BOM"
+
         $globalSkillText = Get-Content -LiteralPath (Join-Path $tempTarget "SKILL.md") -Raw
         Assert-True ($globalSkillText.Contains('core/execution-contract.md')) "DSH global install SKILL.md should reference bundled core through skill-relative paths"
         Assert-True (-not $globalSkillText.Contains("../../../core")) "DSH global install SKILL.md must not keep repo-local core references"

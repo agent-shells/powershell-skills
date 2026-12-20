@@ -166,7 +166,9 @@ try {
     $skillPath = Join-Path $Staging "SKILL.md"
     $skillText = Get-Content -LiteralPath $skillPath -Raw
     $skillText = $skillText.Replace('../../../core', 'core')
-    Set-Content -LiteralPath $skillPath -Value $skillText -Encoding UTF8
+    # Write without a BOM: DSH's frontmatter parser requires the file to start
+    # with '---', and a UTF-8 BOM makes it ignore the whole skill.
+    [IO.File]::WriteAllText($skillPath, $skillText, (New-Object System.Text.UTF8Encoding($false)))
 
     $marker = @{
         product = "powershell-skills"

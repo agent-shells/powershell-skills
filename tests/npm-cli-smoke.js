@@ -110,6 +110,11 @@ try {
   const dshSkillText = fs.readFileSync(dshSkillPath, "utf8");
   assert.ok(!dshSkillText.includes("../../../core"), "DSH SKILL.md should not keep repo-relative core references");
   assert.ok(dshSkillText.includes("core/execution-contract.md"), "DSH SKILL.md should reference skill-relative core paths");
+  const dshSkillBytes = fs.readFileSync(dshSkillPath);
+  assert.ok(
+    !(dshSkillBytes[0] === 0xef && dshSkillBytes[1] === 0xbb && dshSkillBytes[2] === 0xbf),
+    "DSH SKILL.md must not start with a UTF-8 BOM; DSH ignores frontmatter behind a BOM"
+  );
 
   const allCodexHome = tempDir("all-codex-home");
   const allClaudeHome = tempDir("all-claude-home");
