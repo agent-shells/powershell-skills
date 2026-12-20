@@ -2,24 +2,24 @@
 
 English | [中文](README.zh.md)
 
-PowerShell skills and guardrails for reliable Windows command execution by AI agents.
+**PowerShell skills and guardrails for reliable Windows command execution by AI agents.**
 
 [![npm version](https://img.shields.io/npm/v/@agent-shells/powershell-skills.svg)](https://www.npmjs.com/package/@agent-shells/powershell-skills)
+[![GitHub release](https://img.shields.io/github/v/release/agent-shells/powershell-skills)](https://github.com/agent-shells/powershell-skills/releases)
 [![CI](https://github.com/agent-shells/powershell-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/agent-shells/powershell-skills/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+![powershell-skills demo: a spaced Windows path fails, the powershell-command-runner skill guidance appears, then Get-Content -LiteralPath succeeds](https://raw.githubusercontent.com/agent-shells/powershell-skills/main/docs/assets/powershell-skills-demo.gif)
+
+*Demo (4 frames): a spaced path fails in Windows PowerShell 5.1 → `powershell-command-runner` guidance → `-LiteralPath` fix → install command.*
 
 General-purpose coding agents often run Windows and PowerShell less smoothly than Linux or macOS shells. This project gives agents a small, tested runtime aid: agent-facing skills, safe command shapes, compatibility checks, and helper scripts that reduce common Windows command failures.
 
+**Jump to:** [Installation](#installation) · [Features](#features) · [Windows failures](#windows-failures-and-safe-shapes) · [Commands](#commands) · [Docs](#docs)
+
 ## Installation
 
-Install from npm:
-
-```powershell
-npm install -g @agent-shells/powershell-skills
-powershell-skills install all
-powershell-skills doctor
-```
-
-DeepSeek Harness users can also install it as a DSH plugin:
+### DeepSeek Harness (DSH plugin)
 
 ```powershell
 dsh plugin --profile web add @agent-shells/powershell-skills@0.8.0
@@ -27,10 +27,12 @@ dsh plugin --profile web add @agent-shells/powershell-skills@0.8.0
 
 The version is pinned because DSH's pnpm profile skips versions published in the last 24 hours: within a day of a release the unversioned command and `@latest` both resolve an older release (right after v0.7.0 they resolved 0.5.1, which has no DSH bundle and only prints `installed as a plain dependency, not a profile layer`). After 24 hours the unversioned command resolves the newest release. Verify the plugin is in the profile with `dsh --profile web --dump-config | Select-String powershell-command-runner`, or run `powershell-skills doctor` (the `dsh-plugin` check reports active profiles and catches a dependency that never became a bundle layer).
 
-Update explicitly:
+### npm CLI: Codex, Claude Code, and the DSH disk installer
 
 ```powershell
-powershell-skills update
+npm install -g @agent-shells/powershell-skills
+powershell-skills install all
+powershell-skills doctor
 ```
 
 Install only one adapter:
@@ -41,6 +43,12 @@ powershell-skills install claude-code
 powershell-skills install dsh
 ```
 
+Update explicitly:
+
+```powershell
+powershell-skills update
+```
+
 Install from a specific tag or branch:
 
 ```powershell
@@ -49,16 +57,12 @@ npm install -g github:agent-shells/powershell-skills#v0.8.0
 
 ## Features
 
-- Codex adapter for user-level skill discovery under `~/.codex/skills`.
-- Claude Code adapter for personal skill discovery under `~/.claude/skills`.
-- DeepSeek Harness (DSH) adapter for skill discovery under `~/.dsh/skills`.
-- DSH plugin bundle: `dsh plugin add @agent-shells/powershell-skills` registers the skill from the installed package.
-- `powershell-skills` CLI for install, update, and doctor workflows; `doctor --env` reports PowerShell versions, console/ANSI code pages, culture, PSReadLine, and execution policy.
-- Shared execution contract, pattern catalog, and sanitized failure corpus.
-- PowerShell helper scripts for path resolution, command discovery, failure classification, external application execution, and read-only cmdlet execution.
-- `Invoke-AgentPowerShell.ps1` for structured, allowlisted, read-only cmdlets.
-- `Test-AgentScript.ps1` static preflight for generated scripts: automatic-variable assignment (`$home`), unverified recursive deletes, PowerShell 5.1 `&&`, and BOM-risky writes.
-- Windows PowerShell 5.1 and PowerShell 7 verification through GitHub Actions CI.
+- **Adapters**: Codex (`~/.codex/skills`), Claude Code (`~/.claude/skills`), and DeepSeek Harness (`~/.dsh/skills`).
+- **DSH plugin bundle**: `dsh plugin add @agent-shells/powershell-skills` registers the skill from the installed package.
+- **`powershell-skills` CLI**: install, update, and doctor workflows; `doctor --env` reports PowerShell versions, console/ANSI code pages, culture, PSReadLine, and execution policy.
+- **Helper scripts** in `core/scripts/`: `Test-AgentCommand.ps1` (tool discovery), `Resolve-AgentPath.ps1` (spaces, non-ASCII, `-LiteralPath`), `Classify-AgentFailure.ps1` (failure classes), `Invoke-AgentCommand.ps1` (bounded external applications), `Invoke-AgentPowerShell.ps1` (allowlisted read-only cmdlets), and `Test-AgentScript.ps1` (static preflight for generated scripts).
+- **Shared assets**: execution contract, pattern catalog, and a sanitized failure corpus.
+- **Verified** on Windows PowerShell 5.1 and PowerShell 7 through GitHub Actions CI.
 
 ## Triggering
 
@@ -78,6 +82,8 @@ The project is tested on:
 - Windows PowerShell 5.1 through `powershell.exe`.
 - PowerShell 7 through `pwsh`.
 - Node.js 18+ for the npm CLI wrapper.
+
+The npm layer is distribution and install UX. PowerShell scripts remain the compatibility source of truth. See [compatibility and verification](docs/compatibility.md).
 
 ## Windows Failures and Safe Shapes
 
@@ -108,7 +114,7 @@ powershell-skills doctor
 powershell-skills update
 ```
 
-Use `powershell-skills doctor` after install or update to check package files, PowerShell hosts, npm, and installed skill locations.
+Use `powershell-skills doctor` after install or update to check package files, PowerShell hosts, npm, and installed skill locations. Add `--env` for a Windows encoding/runtime snapshot.
 
 ## Verification
 

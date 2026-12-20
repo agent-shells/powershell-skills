@@ -2,24 +2,24 @@
 
 中文 | [English](README.md)
 
-面向 AI agent 的 PowerShell 技能与护栏，让 Windows 上的命令执行更可靠。
+**面向 AI agent 的 PowerShell 技能与护栏，让 Windows 上的命令执行更可靠。**
 
 [![npm version](https://img.shields.io/npm/v/@agent-shells/powershell-skills.svg)](https://www.npmjs.com/package/@agent-shells/powershell-skills)
+[![GitHub release](https://img.shields.io/github/v/release/agent-shells/powershell-skills)](https://github.com/agent-shells/powershell-skills/releases)
 [![CI](https://github.com/agent-shells/powershell-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/agent-shells/powershell-skills/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+![powershell-skills 演示：带空格的 Windows 路径报错，powershell-command-runner 技能给出指引，然后 Get-Content -LiteralPath 成功](https://raw.githubusercontent.com/agent-shells/powershell-skills/main/docs/assets/powershell-skills-demo.gif)
+
+*演示（4 帧）：带空格的路径在 Windows PowerShell 5.1 上失败 → `powershell-command-runner` 给出指引 → `-LiteralPath` 修复 → 安装命令。*
 
 通用编码 agent 在 Windows 和 PowerShell 上往往不如 Linux / macOS shell 顺手。本项目为 agent 提供一套小而经过测试的运行时辅助：面向 agent 的技能、安全的命令形态、兼容性检查以及辅助脚本，用来减少常见的 Windows 命令失败。
 
+**快速跳转：** [安装](#安装) · [功能特性](#功能特性) · [Windows 常见失败](#windows-常见失败与安全写法) · [命令](#命令) · [文档](#文档)
+
 ## 安装
 
-从 npm 安装：
-
-```powershell
-npm install -g @agent-shells/powershell-skills
-powershell-skills install all
-powershell-skills doctor
-```
-
-DeepSeek Harness 用户也可以把它作为 DSH 插件安装：
+### DeepSeek Harness（DSH 插件）
 
 ```powershell
 dsh plugin --profile web add @agent-shells/powershell-skills@0.8.0
@@ -27,10 +27,12 @@ dsh plugin --profile web add @agent-shells/powershell-skills@0.8.0
 
 这里固定版本号是因为 DSH 的 pnpm profile 会跳过最近 24 小时内发布的版本：在某个版本发布后的一天内，不带版本号的命令和 `@latest` 都会解析到更旧的版本（v0.7.0 刚发布时它们解析到 0.5.1，而 0.5.1 没有 DSH bundle，只会输出 `installed as a plain dependency, not a profile layer`）。发布满 24 小时后，不带版本号的命令也会解析到最新版本。可以用 `dsh --profile web --dump-config | Select-String powershell-command-runner` 确认插件已经进入 profile，或者运行 `powershell-skills doctor`（`dsh-plugin` 检查会列出激活的 profile，并能发现“装了依赖但没有成为 bundle 层”的情况）。
 
-显式更新：
+### npm CLI：Codex、Claude Code 与 DSH 磁盘安装器
 
 ```powershell
-powershell-skills update
+npm install -g @agent-shells/powershell-skills
+powershell-skills install all
+powershell-skills doctor
 ```
 
 只安装某一个适配器：
@@ -41,6 +43,12 @@ powershell-skills install claude-code
 powershell-skills install dsh
 ```
 
+显式更新：
+
+```powershell
+powershell-skills update
+```
+
 从指定 tag 或分支安装：
 
 ```powershell
@@ -49,16 +57,12 @@ npm install -g github:agent-shells/powershell-skills#v0.8.0
 
 ## 功能特性
 
-- Codex 适配器：在 `~/.codex/skills` 下发现用户级技能。
-- Claude Code 适配器：在 `~/.claude/skills` 下发现个人技能。
-- DeepSeek Harness（DSH）适配器：在 `~/.dsh/skills` 下发现技能。
-- DSH 插件包：`dsh plugin add @agent-shells/powershell-skills` 会从已安装的包注册技能。
-- `powershell-skills` CLI：覆盖安装、更新和 doctor 诊断流程；`doctor --env` 报告 PowerShell 版本、Console/ANSI 代码页、区域设置、PSReadLine 和执行策略。
-- 共享执行契约、模式目录（pattern catalog）和脱敏的失败语料（failure corpus）。
-- PowerShell 辅助脚本：路径解析、命令发现、失败分类、外部应用程序执行和只读 cmdlet 执行。
-- `Invoke-AgentPowerShell.ps1`：以结构化、白名单方式运行只读 cmdlet。
-- `Test-AgentScript.ps1` 对生成的脚本做静态预检：自动变量赋值（`$home`）、未经校验的递归删除、PowerShell 5.1 的 `&&`、可能写 BOM 的写法。
-- 通过 GitHub Actions CI 在 Windows PowerShell 5.1 和 PowerShell 7 上验证。
+- **适配器**：Codex（`~/.codex/skills`）、Claude Code（`~/.claude/skills`）、DeepSeek Harness（`~/.dsh/skills`）。
+- **DSH 插件包**：`dsh plugin add @agent-shells/powershell-skills` 会从已安装的包注册技能。
+- **`powershell-skills` CLI**：覆盖安装、更新和 doctor 诊断流程；`doctor --env` 报告 PowerShell 版本、Console/ANSI 代码页、区域设置、PSReadLine 和执行策略。
+- **辅助脚本**（`core/scripts/`）：`Test-AgentCommand.ps1`（工具发现）、`Resolve-AgentPath.ps1`（空格/非 ASCII/`-LiteralPath`）、`Classify-AgentFailure.ps1`（失败分类）、`Invoke-AgentCommand.ps1`（受控外部应用）、`Invoke-AgentPowerShell.ps1`（白名单只读 cmdlet）、`Test-AgentScript.ps1`（生成脚本的静态预检）。
+- **共享资产**：执行契约、模式目录和脱敏的失败语料。
+- **已在 Windows PowerShell 5.1 和 PowerShell 7 上通过 GitHub Actions CI 验证。**
 
 ## 触发方式
 
@@ -110,7 +114,7 @@ powershell-skills doctor
 powershell-skills update
 ```
 
-安装或更新后运行 `powershell-skills doctor`，检查包文件、PowerShell 宿主、npm 以及已安装技能的位置。
+安装或更新后运行 `powershell-skills doctor`，检查包文件、PowerShell 宿主、npm 以及已安装技能的位置。加 `--env` 可输出 Windows 编码/运行时环境快照。
 
 ## 验证
 
