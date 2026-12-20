@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here.
 
+## v0.7.2 - DSH Plugin Doctor
+
+Release date: 2026-12-21
+
+- `powershell-skills doctor` now inspects `$DSH_HOME/profiles/*/package.json` and reports a `dsh-plugin` check: active profile bundles as OK (profile names + installed versions), and a dependency that is present but not registered as a profile bundle as WARN with a versioned reinstall hint.
+- When a DSH plugin profile exists, doctor no longer warns that the `~/.dsh/skills` disk install is missing.
+- npm CLI smoke tests cover the active and stale-plugin doctor cases.
+- README, README.zh.md and `docs/adapters.md` pin `@0.7.2` and mention `powershell-skills doctor` as a verification aid; GitHub install example updated to `#v0.7.2`.
+
 ## v0.7.1 - DSH Install Friction
 
 Release date: 2026-12-21

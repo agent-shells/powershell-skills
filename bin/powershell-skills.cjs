@@ -125,6 +125,43 @@ function defaultDshHome() {
   return path.join(os.homedir(), ".dsh");
 }
 
+function readJsonIfExists(filePath) {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function findDshPluginProfiles(dshHome) {
+  const profilesDir = path.join(dshHome, "profiles");
+  let entries = [];
+  try {
+    entries = fs.readdirSync(profilesDir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const found = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const profileDir = path.join(profilesDir, entry.name);
+    const manifest = readJsonIfExists(path.join(profileDir, "package.json"));
+    if (!manifest) continue;
+    const declared = manifest.dependencies ? manifest.dependencies[packageName] : undefined;
+    const bundles = manifest.dsh && manifest.dsh.profile && Array.isArray(manifest.dsh.profile.bundles) ? manifest.dsh.profile.bundles : [];
+    const bundled = bundles.includes(packageName);
+    if (!declared && !bundled) continue;
+    const installedManifest = readJsonIfExists(path.join(profileDir, "node_modules", ...packageName.split("/"), "package.json"));
+    found.push({
+      profile: entry.name,
+      declared: declared || null,
+      installed: installedManifest && installedManifest.version ? installedManifest.version : null,
+      bundled
+    });
+  }
+  return found.sort((left, right) => left.profile.localeCompare(right.profile));
+}
+
 function defaultPowerShell() {
   if (process.platform === "win32") return "powershell.exe";
   return "pwsh";
@@ -353,10 +390,20 @@ function commandDoctor(options) {
 
   const dshHome = options.dshHome ? path.resolve(options.dshHome) : defaultDshHome();
   const dshSkill = path.join(dshHome, "skills", "powershell-command-runner", "SKILL.md");
+  const dshPluginProfiles = findDshPluginProfiles(dshHome);
+  const activeDshProfiles = dshPluginProfiles.filter((profile) => profile.bundled);
+  const inactiveDshProfiles = dshPluginProfiles.filter((profile) => !profile.bundled);
+  const describeProfiles = (profiles) => profiles.map((profile) => `${profile.profile}${profile.installed ? ` (${profile.installed})` : ""}`).join(", ");
   if (fs.existsSync(dshSkill)) {
     addCheck(checks, "dsh-skill", "ok", "DeepSeek Harness global skill is installed.", { path: dshSkill });
-  } else {
+  } else if (dshPluginProfiles.length === 0) {
     addCheck(checks, "dsh-skill", "warn", "DeepSeek Harness global skill is not installed.", { path: dshSkill });
+  }
+  if (activeDshProfiles.length > 0) {
+    const suffix = inactiveDshProfiles.length > 0 ? ` Inactive plugin dependency in: ${describeProfiles(inactiveDshProfiles)}.` : "";
+    addCheck(checks, "dsh-plugin", "ok", `DeepSeek Harness plugin is active in profile(s): ${describeProfiles(activeDshProfiles)}.${suffix}`, { profiles: dshPluginProfiles });
+  } else if (inactiveDshProfiles.length > 0) {
+    addCheck(checks, "dsh-plugin", "warn", `DeepSeek Harness plugin dependency is present but not registered as a profile bundle in: ${describeProfiles(inactiveDshProfiles)}. Reinstall with a versioned package name, e.g. dsh plugin --profile <name> add ${packageName}@${pkg.version}.`, { profiles: dshPluginProfiles });
   }
 
   const hasError = checks.some((check) => check.status === "error");

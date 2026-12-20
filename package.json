@@ -1,6 +1,6 @@
 {
   "name": "@agent-shells/powershell-skills",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "PowerShell skills and guardrails for reliable Windows command execution by AI agents.",
   "license": "MIT",
   "type": "module",

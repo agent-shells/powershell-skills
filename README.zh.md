@@ -22,10 +22,10 @@ powershell-skills doctor
 DeepSeek Harness 用户也可以把它作为 DSH 插件安装：
 
 ```powershell
-dsh plugin --profile web add @agent-shells/powershell-skills@0.7.1
+dsh plugin --profile web add @agent-shells/powershell-skills@0.7.2
 ```
 
-这里固定版本号是因为 DSH 的 pnpm profile 会跳过最近 24 小时内发布的版本：在某个版本发布后的一天内，不带版本号的命令和 `@latest` 都会解析到更旧的版本（v0.7.0 刚发布时它们解析到 0.5.1，而 0.5.1 没有 DSH bundle，只会输出 `installed as a plain dependency, not a profile layer`）。发布满 24 小时后，不带版本号的命令也会解析到最新版本。可以用 `dsh --profile web --dump-config | Select-String powershell-command-runner` 确认插件已经进入 profile。
+这里固定版本号是因为 DSH 的 pnpm profile 会跳过最近 24 小时内发布的版本：在某个版本发布后的一天内，不带版本号的命令和 `@latest` 都会解析到更旧的版本（v0.7.0 刚发布时它们解析到 0.5.1，而 0.5.1 没有 DSH bundle，只会输出 `installed as a plain dependency, not a profile layer`）。发布满 24 小时后，不带版本号的命令也会解析到最新版本。可以用 `dsh --profile web --dump-config | Select-String powershell-command-runner` 确认插件已经进入 profile，或者运行 `powershell-skills doctor`（`dsh-plugin` 检查会列出激活的 profile，并能发现“装了依赖但没有成为 bundle 层”的情况）。
 
 显式更新：
 
@@ -44,7 +44,7 @@ powershell-skills install dsh
 从指定 tag 或分支安装：
 
 ```powershell
-npm install -g github:agent-shells/powershell-skills#v0.7.1
+npm install -g github:agent-shells/powershell-skills#v0.7.2
 ```
 
 ## 功能特性
@@ -151,6 +151,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerSh
 - [v0.6.1](docs/releases/v0.6.1.md)：通过 GitHub Actions 实现可信发布。
 - [v0.7.0](docs/releases/v0.7.0.md)：DSH 插件包。
 - [v0.7.1](docs/releases/v0.7.1.md)：DSH 安装摩擦修复。
+- [v0.7.2](docs/releases/v0.7.2.md)：DSH 插件 doctor 检查。
 
 ## 贡献与安全
 

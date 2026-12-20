@@ -22,10 +22,10 @@ powershell-skills doctor
 DeepSeek Harness users can also install it as a DSH plugin:
 
 ```powershell
-dsh plugin --profile web add @agent-shells/powershell-skills@0.7.1
+dsh plugin --profile web add @agent-shells/powershell-skills@0.7.2
 ```
 
-The version is pinned because DSH's pnpm profile skips versions published in the last 24 hours: within a day of a release the unversioned command and `@latest` both resolve an older release (right after v0.7.0 they resolved 0.5.1, which has no DSH bundle and only prints `installed as a plain dependency, not a profile layer`). After 24 hours the unversioned command resolves the newest release. Verify the plugin is in the profile with `dsh --profile web --dump-config | Select-String powershell-command-runner`.
+The version is pinned because DSH's pnpm profile skips versions published in the last 24 hours: within a day of a release the unversioned command and `@latest` both resolve an older release (right after v0.7.0 they resolved 0.5.1, which has no DSH bundle and only prints `installed as a plain dependency, not a profile layer`). After 24 hours the unversioned command resolves the newest release. Verify the plugin is in the profile with `dsh --profile web --dump-config | Select-String powershell-command-runner`, or run `powershell-skills doctor` (the `dsh-plugin` check reports active profiles and catches a dependency that never became a bundle layer).
 
 Update explicitly:
 
@@ -44,7 +44,7 @@ powershell-skills install dsh
 Install from a specific tag or branch:
 
 ```powershell
-npm install -g github:agent-shells/powershell-skills#v0.7.1
+npm install -g github:agent-shells/powershell-skills#v0.7.2
 ```
 
 ## Features
@@ -149,6 +149,7 @@ Expected result:
 - [v0.6.1](docs/releases/v0.6.1.md): trusted publishing via GitHub Actions.
 - [v0.7.0](docs/releases/v0.7.0.md): DSH plugin bundle.
 - [v0.7.1](docs/releases/v0.7.1.md): DSH install friction fixes.
+- [v0.7.2](docs/releases/v0.7.2.md): DSH plugin doctor check.
 
 ## Contributing and Security
 
