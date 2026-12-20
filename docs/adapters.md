@@ -1,11 +1,12 @@
 # Adapter Behavior
 
-`powershell-skills` currently ships two agent adapters:
+`powershell-skills` currently ships three agent adapters:
 
 - Codex: `adapters/codex/powershell-command-runner/SKILL.md`
 - Claude Code: `adapters/claude-code/powershell-command-runner/SKILL.md`
+- DeepSeek Harness (DSH): `adapters/dsh/powershell-command-runner/SKILL.md`
 
-Both adapters point to the shared `core/` catalog and scripts. Adapter files should stay thin; reusable behavior belongs in `core/`.
+All adapters point to the shared `core/` catalog and scripts. Adapter files should stay thin; reusable behavior belongs in `core/`.
 
 ## Codex
 
@@ -40,6 +41,18 @@ The Claude Code adapter is written for personal skill discovery and can also be 
 ```
 
 When installed globally, the installer rewrites core references to use `${CLAUDE_SKILL_DIR}/core` so the skill remains self-contained outside the repository.
+
+## DeepSeek Harness (DSH)
+
+The global installer copies a self-contained skill to:
+
+```text
+%USERPROFILE%\.dsh\skills\powershell-command-runner
+```
+
+DSH discovers skills from `~/.dsh/skills` (user), `<project>/.dsh/skills` or `<project>/.agents/skills` (project), and `~/.agents/skills` (shared user root). Set `DSH_HOME` to install to a non-default home.
+
+When installed globally, the installer bundles `core/` inside the skill directory and rewrites core references to skill-relative `core/...` paths, because DSH resolves skill-relative resources against the installed skill directory.
 
 ## Refreshing Discovery
 

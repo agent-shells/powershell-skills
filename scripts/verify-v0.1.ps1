@@ -315,6 +315,49 @@ function Test-IsolatedClaudeGlobalInstall {
     }
 }
 
+function Test-IsolatedDshGlobalInstall {
+    $tempRepo = Join-Path ([IO.Path]::GetTempPath()) ("powershell-skills-dsh-repo-" + [guid]::NewGuid().ToString("N"))
+    $tempDshHome = Join-Path ([IO.Path]::GetTempPath()) ("powershell-skills-dsh-home-" + [guid]::NewGuid().ToString("N"))
+    $tempTarget = Join-Path $tempDshHome "skills\powershell-command-runner"
+
+    try {
+        New-Item -ItemType Directory -Path (Join-Path $tempRepo "scripts") -Force | Out-Null
+        New-Item -ItemType Directory -Path (Join-Path $tempRepo "adapters\dsh") -Force | Out-Null
+
+        Copy-Item -LiteralPath (Join-RepoPath "scripts\install-dsh-global.ps1") -Destination (Join-Path $tempRepo "scripts\install-dsh-global.ps1")
+        Copy-Item -LiteralPath (Join-RepoPath "adapters\dsh\powershell-command-runner") -Destination (Join-Path $tempRepo "adapters\dsh\powershell-command-runner") -Recurse
+        Copy-Item -LiteralPath (Join-RepoPath "core") -Destination (Join-Path $tempRepo "core") -Recurse
+
+        $installScript = Join-Path $tempRepo "scripts\install-dsh-global.ps1"
+        $firstResult = Invoke-ProcessCapture -FileName $ResolvedPowerShellExe -Arguments @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $installScript, "-DshHome", $tempDshHome) -WorkingDirectory $tempRepo
+        if ($firstResult.ExitCode -ne 0) {
+            throw "DSH global install script failed with exit code $($firstResult.ExitCode).`nSTDOUT:`n$($firstResult.Stdout)`nSTDERR:`n$($firstResult.Stderr)"
+        }
+
+        Assert-True (Test-Path -LiteralPath $tempTarget -PathType Container) "DSH global install target was not created: $tempTarget"
+        Assert-True (Test-Path -LiteralPath (Join-Path $tempTarget "SKILL.md") -PathType Leaf) "DSH global install SKILL.md is missing"
+        Assert-True (Test-Path -LiteralPath (Join-Path $tempTarget "core\execution-contract.md") -PathType Leaf) "DSH global install core contract is missing"
+        Assert-True (Test-Path -LiteralPath (Join-Path $tempTarget ".powershell-skills-install.json") -PathType Leaf) "DSH global install marker is missing"
+
+        $globalSkillText = Get-Content -LiteralPath (Join-Path $tempTarget "SKILL.md") -Raw
+        Assert-True ($globalSkillText.Contains('core/execution-contract.md')) "DSH global install SKILL.md should reference bundled core through skill-relative paths"
+        Assert-True (-not $globalSkillText.Contains("../../../core")) "DSH global install SKILL.md must not keep repo-local core references"
+
+        $secondResult = Invoke-ProcessCapture -FileName $ResolvedPowerShellExe -Arguments @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $installScript, "-DshHome", $tempDshHome) -WorkingDirectory $tempRepo
+        if ($secondResult.ExitCode -ne 0) {
+            throw "DSH global install script must be idempotent for managed targets.`nSTDOUT:`n$($secondResult.Stdout)`nSTDERR:`n$($secondResult.Stderr)"
+        }
+    }
+    finally {
+        if (Test-Path -LiteralPath $tempDshHome) {
+            Remove-Item -LiteralPath $tempDshHome -Recurse -Force
+        }
+        if (Test-Path -LiteralPath $tempRepo) {
+            Remove-Item -LiteralPath $tempRepo -Recurse -Force
+        }
+    }
+}
+
 $requiredFiles = @(
     ".github\workflows\ci.yml",
     "CHANGELOG.md",
@@ -335,6 +378,7 @@ $requiredFiles = @(
     "adapters\codex\powershell-command-runner\SKILL.md",
     "adapters\codex\powershell-command-runner\agents\openai.yaml",
     "adapters\claude-code\powershell-command-runner\SKILL.md",
+    "adapters\dsh\powershell-command-runner\SKILL.md",
     "docs\field-tests\README.md",
     "docs\field-tests\2026-07-02-v0.3-claude-code-windows-path.md",
     "docs\field-tests\2026-07-02-v0.3-codex-install-check.md",
@@ -350,9 +394,11 @@ $requiredFiles = @(
     "docs\releases\v0.4.md",
     "docs\releases\v0.5.md",
     "docs\releases\v0.5.1.md",
+    "docs\releases\v0.6.md",
     "scripts\install-codex-local.ps1",
     "scripts\install-codex-global.ps1",
-    "scripts\install-claude-global.ps1"
+    "scripts\install-claude-global.ps1",
+    "scripts\install-dsh-global.ps1"
 )
 
 foreach ($relativePath in $requiredFiles) {
@@ -384,6 +430,7 @@ Assert-True ($readmeText.Contains("docs/releases/v0.3.md")) "README.md must link
 Assert-True ($readmeText.Contains("docs/releases/v0.4.md")) "README.md must link v0.4 release notes"
 Assert-True ($readmeText.Contains("docs/releases/v0.5.md")) "README.md must link v0.5 release notes"
 Assert-True ($readmeText.Contains("docs/releases/v0.5.1.md")) "README.md must link v0.5.1 release notes"
+Assert-True ($readmeText.Contains("docs/releases/v0.6.md")) "README.md must link v0.6 release notes"
 Assert-True ($readmeText.Contains("docs/compatibility.md")) "README.md must link compatibility docs"
 Assert-True ($readmeText.Contains("docs/adapters.md")) "README.md must link adapter docs"
 Assert-True ($readmeText.Contains("docs/field-tests/README.md")) "README.md must link field tests"
@@ -413,7 +460,7 @@ Assert-True ($cliText.Contains("powershell-skills doctor")) "CLI must include do
 Assert-True ($cliText.Contains("powershell-skills update")) "CLI must include update usage"
 
 $changelogText = Get-Content -LiteralPath (Join-RepoPath "CHANGELOG.md") -Raw
-foreach ($version in @("v0.1", "v0.2", "v0.3", "v0.4", "v0.5")) {
+foreach ($version in @("v0.1", "v0.2", "v0.3", "v0.4", "v0.5", "v0.6")) {
     Assert-True ($changelogText.Contains($version)) "CHANGELOG.md must document $version"
 }
 
@@ -503,9 +550,32 @@ foreach ($match in $claudeRelativeReferenceMatches) {
     Assert-True (Test-Path -LiteralPath $resolvedReference) "Claude adapter relative reference does not resolve: $($match.Value)"
 }
 
+$dshAdapterDir = Join-RepoPath "adapters\dsh\powershell-command-runner"
+$dshSkillPath = Join-Path $dshAdapterDir "SKILL.md"
+$dshSkillText = Get-Content -LiteralPath $dshSkillPath -Raw
+$dshFrontMatterMatch = [regex]::Match($dshSkillText, "\A---\r?\n(?<frontmatter>[\s\S]*?)\r?\n---(?:\r?\n|\z)")
+Assert-True $dshFrontMatterMatch.Success "DSH adapter SKILL.md must begin with front matter delimited by ---"
+$dshFrontMatter = $dshFrontMatterMatch.Groups["frontmatter"].Value
+Assert-True ($dshFrontMatter -match "(?m)^name:\s*powershell-command-runner\s*$") "DSH adapter SKILL.md front matter is missing expected skill name"
+Assert-True ($dshFrontMatter -match "(?m)^description:\s*\S") "DSH adapter SKILL.md front matter is missing description metadata"
+Assert-True ($dshSkillText.Contains("../../../core")) "DSH adapter SKILL.md is missing core relative references"
+Assert-True ($dshSkillText.Contains("DeepSeek Harness")) "DSH adapter SKILL.md must describe DSH invocation"
+
+$dshAdapterCorePath = (Resolve-Path -LiteralPath (Join-Path $dshAdapterDir "..\..\..\core")).ProviderPath
+Assert-True ($dshAdapterCorePath -eq $expectedCorePath) "DSH adapter ../../../core does not resolve to repo core"
+
+$dshRelativeReferenceMatches = [regex]::Matches($dshSkillText, "\.\./\.\./\.\./core/[A-Za-z0-9._/\-]+")
+Assert-True ($dshRelativeReferenceMatches.Count -gt 0) "No DSH adapter core relative references found"
+foreach ($match in $dshRelativeReferenceMatches) {
+    $relativeReference = $match.Value.Replace("/", "\")
+    $resolvedReference = Join-Path $dshAdapterDir $relativeReference
+    Assert-True (Test-Path -LiteralPath $resolvedReference) "DSH adapter relative reference does not resolve: $($match.Value)"
+}
+
 Test-IsolatedInstall
 Test-IsolatedGlobalInstall
 Test-IsolatedClaudeGlobalInstall
+Test-IsolatedDshGlobalInstall
 
 $localSkillPath = Join-RepoPath ".agents\skills\powershell-command-runner"
 if (Test-Path -LiteralPath $localSkillPath) {

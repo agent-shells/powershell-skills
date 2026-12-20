@@ -5,6 +5,7 @@ The repository is split into adapters, shared core behavior, scripts, tests, and
 ```text
 adapters/codex/powershell-command-runner/       Codex skill adapter
 adapters/claude-code/powershell-command-runner/ Claude Code skill adapter
+adapters/dsh/powershell-command-runner/         DeepSeek Harness skill adapter
 bin/powershell-skills.js                        npm CLI
 core/execution-contract.md                      shared command execution rules
 core/pattern-catalog/                           reusable Windows and PowerShell patterns
@@ -15,6 +16,7 @@ docs/                                           public project docs
 scripts/install-codex-global.ps1                Codex global installer
 scripts/install-codex-local.ps1                 Codex repo-local installer
 scripts/install-claude-global.ps1               Claude Code global installer
+scripts/install-dsh-global.ps1                  DeepSeek Harness global installer
 scripts/verify-v0.1.ps1                         release verification
 tests/npm-cli-smoke.js                          npm CLI smoke tests
 ```

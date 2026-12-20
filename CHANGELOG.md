@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## v0.6 - DeepSeek Harness Adapter
+
+Release date: 2026-12-20
+
+- Added DeepSeek Harness (DSH) adapter at `adapters/dsh/powershell-command-runner/`.
+- Added `scripts/install-dsh-global.ps1` for self-contained installs under `~/.dsh/skills/powershell-command-runner` (`DSH_HOME` supported).
+- Bundled `core/` into the DSH install and rewrote core references to skill-relative `core/...` paths, matching DSH skill resource resolution.
+- Added `install dsh` and `update dsh` targets plus `--dsh-home` to the npm CLI; `install all` now covers three adapters.
+- Extended `doctor` with a DSH skill check.
+- Extended npm CLI smoke tests and release verification with isolated DSH install coverage.
+
 ## v0.5.1 - README and Documentation Polish
 
 Release date: 2026-07-03
