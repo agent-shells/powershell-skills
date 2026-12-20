@@ -370,7 +370,9 @@ $requiredFiles = @(
     "README.md",
     "SECURITY.md",
     "package.json",
-    "bin\powershell-skills.js",
+    "bin\powershell-skills.cjs",
+    "index.js",
+    "cordis.patch.yml",
     "core\execution-contract.md",
     "core\scripts\Test-AgentCommand.ps1",
     "core\scripts\Resolve-AgentPath.ps1",
@@ -378,7 +380,7 @@ $requiredFiles = @(
     "core\scripts\Invoke-AgentCommand.ps1",
     "core\scripts\Invoke-AgentPowerShell.ps1",
     "core\tests\run-smoke.ps1",
-    "tests\npm-cli-smoke.js",
+    "tests\npm-cli-smoke.cjs",
     "adapters\codex\powershell-command-runner\SKILL.md",
     "adapters\codex\powershell-command-runner\agents\openai.yaml",
     "adapters\claude-code\powershell-command-runner\SKILL.md",
@@ -437,6 +439,7 @@ Assert-True ($readmeText.Contains("docs/releases/v0.5.md")) "README.md must link
 Assert-True ($readmeText.Contains("docs/releases/v0.5.1.md")) "README.md must link v0.5.1 release notes"
 Assert-True ($readmeText.Contains("docs/releases/v0.6.md")) "README.md must link v0.6 release notes"
 Assert-True ($readmeText.Contains("docs/releases/v0.6.1.md")) "README.md must link v0.6.1 release notes"
+Assert-True ($readmeText.Contains("docs/releases/v0.7.0.md")) "README.md must link v0.7.0 release notes"
 Assert-True ($readmeText.Contains("docs/compatibility.md")) "README.md must link compatibility docs"
 Assert-True ($readmeText.Contains("docs/adapters.md")) "README.md must link adapter docs"
 Assert-True ($readmeText.Contains("docs/field-tests/README.md")) "README.md must link field tests"
@@ -461,12 +464,12 @@ Assert-True ($packageJson.name -eq "@agent-shells/powershell-skills") "package.j
 Assert-True (-not [string]::IsNullOrWhiteSpace([string]$packageJson.bin."powershell-skills")) "package.json must expose powershell-skills bin"
 Assert-True (-not [string]::IsNullOrWhiteSpace([string]$packageJson.scripts.test)) "package.json must define npm test"
 
-$cliText = Get-Content -LiteralPath (Join-RepoPath "bin\powershell-skills.js") -Raw
+$cliText = Get-Content -LiteralPath (Join-RepoPath "bin\powershell-skills.cjs") -Raw
 Assert-True ($cliText.Contains("powershell-skills doctor")) "CLI must include doctor usage"
 Assert-True ($cliText.Contains("powershell-skills update")) "CLI must include update usage"
 
 $changelogText = Get-Content -LiteralPath (Join-RepoPath "CHANGELOG.md") -Raw
-foreach ($version in @("v0.1", "v0.2", "v0.3", "v0.4", "v0.5", "v0.6")) {
+foreach ($version in @("v0.1", "v0.2", "v0.3", "v0.4", "v0.5", "v0.6", "v0.7")) {
     Assert-True ($changelogText.Contains($version)) "CHANGELOG.md must document $version"
 }
 

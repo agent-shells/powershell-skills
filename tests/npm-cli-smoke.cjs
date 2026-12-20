@@ -7,7 +7,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 
 const repoRoot = path.resolve(__dirname, "..");
-const cliPath = path.join(repoRoot, "bin", "powershell-skills.js");
+const cliPath = path.join(repoRoot, "bin", "powershell-skills.cjs");
 const pkg = require(path.join(repoRoot, "package.json"));
 
 function runCli(args, options = {}) {

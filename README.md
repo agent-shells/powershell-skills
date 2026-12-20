@@ -17,6 +17,12 @@ powershell-skills install all
 powershell-skills doctor
 ```
 
+DeepSeek Harness users can also install it as a DSH plugin:
+
+```powershell
+dsh plugin --profile web add @agent-shells/powershell-skills
+```
+
 Update explicitly:
 
 ```powershell
@@ -42,6 +48,7 @@ npm install -g github:agent-shells/powershell-skills#v0.5.1
 - Codex adapter for user-level skill discovery under `~/.codex/skills`.
 - Claude Code adapter for personal skill discovery under `~/.claude/skills`.
 - DeepSeek Harness (DSH) adapter for skill discovery under `~/.dsh/skills`.
+- DSH plugin bundle: `dsh plugin add @agent-shells/powershell-skills` registers the skill from the installed package.
 - `powershell-skills` CLI for install, update, and doctor workflows.
 - Shared execution contract, pattern catalog, and sanitized failure corpus.
 - PowerShell helper scripts for path resolution, command discovery, failure classification, external application execution, and read-only cmdlet execution.
@@ -121,6 +128,7 @@ Expected result:
 - [v0.5.1](docs/releases/v0.5.1.md): README and documentation polish.
 - [v0.6](docs/releases/v0.6.md): DeepSeek Harness (DSH) adapter.
 - [v0.6.1](docs/releases/v0.6.1.md): trusted publishing via GitHub Actions.
+- [v0.7.0](docs/releases/v0.7.0.md): DSH plugin bundle.
 
 ## Contributing and Security
 
