@@ -6,7 +6,8 @@ The helper scripts live in `core/scripts/`. They are designed for agent use and 
 
 - `Test-AgentCommand.ps1`: checks command availability and returns structured JSON.
 - `Resolve-AgentPath.ps1`: resolves paths with spaces, non-ASCII names, and `-LiteralPath`-safe behavior.
-- `Classify-AgentFailure.ps1`: maps common PowerShell and Windows command errors to failure classes.
+- `Classify-AgentFailure.ps1`: maps common PowerShell and Windows command errors to failure classes (including mojibake/U+FFFD as `encoding` and DSH `PERSISTENT_PWSH_TIMEOUT` / `PTY shell exited` as `timeout-and-process`).
+- `Test-AgentScript.ps1`: static preflight for a generated PowerShell script (`-ScriptPath`) or inline snippet (`-Text`); flags automatic-variable assignments (`$home`), recursive deletes on variable/wildcard targets without prior `Resolve-Path`/`GetFullPath`/`Test-Path`, `&&`/`||` under a PowerShell 5.1 target, and BOM-risky writes. Returns JSON; exits 1 when high-severity findings exist.
 
 ## External Application Runner
 
@@ -50,6 +51,7 @@ Use this split:
 
 - external application or `.exe`: `Invoke-AgentCommand.ps1`
 - allowlisted read-only cmdlet: `Invoke-AgentPowerShell.ps1`
+- generated PowerShell script with variable assignments or deletes: `Test-AgentScript.ps1` static preflight first, then normal agent shell execution
 - general PowerShell script logic: normal agent shell execution with the adapter guidance
 
 The project does not provide a general-purpose destructive command runner.

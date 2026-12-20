@@ -59,7 +59,7 @@ When installed globally, the installer bundles `core/` inside the skill director
 The npm package also declares a `dsh.bundle` manifest, so it installs as a DSH plugin:
 
 ```powershell
-dsh plugin --profile web add @agent-shells/powershell-skills@0.7.2
+dsh plugin --profile web add @agent-shells/powershell-skills@0.8.0
 ```
 
 The version is pinned because DSH's pnpm profile skips versions published in the last 24 hours; see the README for details. The plugin imports `@deepseek-ai/dsh-skill-filesystem` through a `peerDependencies` range (`>=0.3.0-0 <0.4.0`), which the DSH host runtime provides. `powershell-skills doctor` reports a `dsh-plugin` check that lists active profiles and flags a dependency that is not registered as a profile bundle.

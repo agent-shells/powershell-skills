@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here.
 
+## v0.8.0 - Windows Guardrails and Preflight
+
+Release date: 2026-12-21
+
+- Added `core/pattern-catalog/powershell-variables.md`: PowerShell automatic variables are case-insensitive and read-only (`$home` is `$HOME`, the real user profile on Windows), errors are non-terminating by default, and recursive deletes require a resolved, validated literal target.
+- Added `core/scripts/Test-AgentScript.ps1`: static preflight for generated PowerShell scripts (no execution). Flags automatic-variable assignments, recursive deletes on variable/wildcard targets without earlier `Resolve-Path`/`GetFullPath`/`Test-Path`, `&&`/`||` for a PowerShell 5.1 target, and BOM-risky writes (`-Encoding UTF8` on 5.1, `utf8BOM`, implicit encodings); returns JSON and exits 1 on high-severity findings.
+- Added `powershell-skills doctor --env`: reports PowerShell 5.1 and `pwsh` versions, Console code page, ANSI code page, culture, PSReadLine version, and execution policy.
+- Expanded `encoding.md` (console code page vs ANSI ACP vs .NET OutputEncoding, `chcp 65001` limits, JVM/Python UTF-8 settings, BOM-less UTF-8 writes), `failure-retry.md` (stop on no-progress repetitions), `tool-discovery.md` (missing-CLI localized/GBK errors are not business data), `shell-selection.md` (PowerShell 5.1 vs 7 confirmation).
+- `Classify-AgentFailure.ps1`: U+FFFD/mojibake/GBK/CP936 text classifies as `encoding`; `PERSISTENT_PWSH_TIMEOUT` and `PTY shell exited` classify as `timeout-and-process`.
+- All three adapter `SKILL.md` files route to the new pattern and preflight script and add the no-progress stop rule; `execution-contract.md` updated accordingly.
+- Added the sanitized failure-corpus case `powershell-home-assignment-delete.md` (from deepseek-harness discussions #16129 / #15649).
+- README, README.zh.md: new failure row, updated features and Current Limits (DSH host/desktop defects are out of scope), pinned DSH install version 0.8.0.
+
 ## v0.7.2 - DSH Plugin Doctor
 
 Release date: 2026-12-21

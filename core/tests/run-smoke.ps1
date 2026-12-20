@@ -103,6 +103,53 @@ try {
     Assert-True ($classifyOmittedResult.ExitCode -eq 0) "classifier omitted ErrorText should still exit 0"
     Assert-True ($classifyOmittedResult.Data.classification -eq "unknown") "Expected unknown classification for omitted ErrorText"
 
+    $replacementChar = [string][char]0xFFFD
+    $classifyEncodingMojibakeResult = Invoke-ScriptJson "Classify-AgentFailure.ps1" @("-ErrorText", ("decoded output contains: " + $replacementChar))
+    Assert-Equal $classifyEncodingMojibakeResult.Data.classification "encoding" "Expected encoding classification for U+FFFD mojibake"
+
+    $classifyDshTimeoutResult = Invoke-ScriptJson "Classify-AgentFailure.ps1" @("-ErrorText", "PERSISTENT_PWSH_TIMEOUT while waiting for the prompt")
+    Assert-Equal $classifyDshTimeoutResult.Data.classification "timeout-and-process" "Expected timeout-and-process classification for PERSISTENT_PWSH_TIMEOUT"
+
+    $dangerScriptPath = Join-Path $workspace "danger-demo.ps1"
+    $dangerScriptText = @(
+        '$home = Join-Path $env:TEMP "isolated-home"',
+        'Remove-Item $home -Recurse -Force',
+        'git status && npm test',
+        'Set-Content -Path out.json -Value $json -Encoding UTF8'
+    ) -join [Environment]::NewLine
+    Set-Content -LiteralPath $dangerScriptPath -Value $dangerScriptText -Encoding ASCII
+    $scriptCheckDanger = Invoke-ScriptJson "Test-AgentScript.ps1" @("-ScriptPath", $dangerScriptPath)
+    Assert-True ($scriptCheckDanger.ExitCode -eq 1) "danger script should exit 1"
+    Assert-True ($scriptCheckDanger.Data.status -eq "error") "danger script should report status error"
+    Assert-True ($scriptCheckDanger.Data.risk_level -eq "high") "danger script should be high risk"
+    $dangerRules = @($scriptCheckDanger.Data.findings | ForEach-Object { $_.rule })
+    Assert-True ($dangerRules -contains "automatic-variable-assignment") "expected automatic-variable-assignment finding"
+    Assert-True ($dangerRules -contains "destructive-delete-unverified") "expected destructive-delete-unverified finding"
+    Assert-True ($dangerRules -contains "destructive-delete-without-literal-path") "expected destructive-delete-without-literal-path finding"
+    Assert-True ($dangerRules -contains "bash-operator-powershell-5-1") "expected bash-operator-powershell-5-1 finding"
+    Assert-True ($dangerRules -contains "bom-write-risk") "expected bom-write-risk finding"
+
+    $safeScriptPath = Join-Path $workspace "safe-demo.ps1"
+    $safeScriptText = @(
+        '$tmp = Join-Path $env:TEMP "work-1"',
+        'Resolve-Path -LiteralPath $tmp | Out-Null',
+        'Remove-Item -LiteralPath $tmp -Recurse -Force',
+        '[IO.File]::WriteAllText((Join-Path $env:TEMP "out.json"), "{}", [Text.UTF8Encoding]::new($false))'
+    ) -join [Environment]::NewLine
+    Set-Content -LiteralPath $safeScriptPath -Value $safeScriptText -Encoding ASCII
+    $scriptCheckSafe = Invoke-ScriptJson "Test-AgentScript.ps1" @("-ScriptPath", $safeScriptPath)
+    Assert-True ($scriptCheckSafe.ExitCode -eq 0) "safe script should exit 0"
+    Assert-True ($scriptCheckSafe.Data.status -eq "success") "safe script should report success"
+    Assert-True ($scriptCheckSafe.Data.finding_count -eq 0) "safe script should have no findings"
+
+    $scriptCheckV7 = Invoke-ScriptJson "Test-AgentScript.ps1" @("-Text", "git status && npm test", "-PowerShellVersion", "7")
+    Assert-True ($scriptCheckV7.ExitCode -eq 0) "PowerShell 7 target should allow &&"
+    Assert-True ($scriptCheckV7.Data.finding_count -eq 0) "PowerShell 7 target should report no findings for &&"
+
+    $scriptCheckMissing = Invoke-ScriptJson "Test-AgentScript.ps1" @()
+    Assert-True ($scriptCheckMissing.ExitCode -eq 1) "missing input should exit 1"
+    Assert-True ($scriptCheckMissing.Data.status -eq "error") "missing input should report error"
+
     $specPath = Join-Path $workspace "invoke-spec.json"
     Write-JsonSpec @{
         command = $PowerShellCommand

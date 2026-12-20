@@ -22,7 +22,7 @@ powershell-skills doctor
 DeepSeek Harness 用户也可以把它作为 DSH 插件安装：
 
 ```powershell
-dsh plugin --profile web add @agent-shells/powershell-skills@0.7.2
+dsh plugin --profile web add @agent-shells/powershell-skills@0.8.0
 ```
 
 这里固定版本号是因为 DSH 的 pnpm profile 会跳过最近 24 小时内发布的版本：在某个版本发布后的一天内，不带版本号的命令和 `@latest` 都会解析到更旧的版本（v0.7.0 刚发布时它们解析到 0.5.1，而 0.5.1 没有 DSH bundle，只会输出 `installed as a plain dependency, not a profile layer`）。发布满 24 小时后，不带版本号的命令也会解析到最新版本。可以用 `dsh --profile web --dump-config | Select-String powershell-command-runner` 确认插件已经进入 profile，或者运行 `powershell-skills doctor`（`dsh-plugin` 检查会列出激活的 profile，并能发现“装了依赖但没有成为 bundle 层”的情况）。
@@ -44,7 +44,7 @@ powershell-skills install dsh
 从指定 tag 或分支安装：
 
 ```powershell
-npm install -g github:agent-shells/powershell-skills#v0.7.2
+npm install -g github:agent-shells/powershell-skills#v0.8.0
 ```
 
 ## 功能特性
@@ -53,10 +53,11 @@ npm install -g github:agent-shells/powershell-skills#v0.7.2
 - Claude Code 适配器：在 `~/.claude/skills` 下发现个人技能。
 - DeepSeek Harness（DSH）适配器：在 `~/.dsh/skills` 下发现技能。
 - DSH 插件包：`dsh plugin add @agent-shells/powershell-skills` 会从已安装的包注册技能。
-- `powershell-skills` CLI：覆盖安装、更新和 doctor 诊断流程。
+- `powershell-skills` CLI：覆盖安装、更新和 doctor 诊断流程；`doctor --env` 报告 PowerShell 版本、Console/ANSI 代码页、区域设置、PSReadLine 和执行策略。
 - 共享执行契约、模式目录（pattern catalog）和脱敏的失败语料（failure corpus）。
 - PowerShell 辅助脚本：路径解析、命令发现、失败分类、外部应用程序执行和只读 cmdlet 执行。
 - `Invoke-AgentPowerShell.ps1`：以结构化、白名单方式运行只读 cmdlet。
+- `Test-AgentScript.ps1` 对生成的脚本做静态预检：自动变量赋值（`$home`）、未经校验的递归删除、PowerShell 5.1 的 `&&`、可能写 BOM 的写法。
 - 通过 GitHub Actions CI 在 Windows PowerShell 5.1 和 PowerShell 7 上验证。
 
 ## 触发方式
@@ -86,6 +87,7 @@ npm 层负责分发和安装体验，PowerShell 脚本仍是兼容性的唯一�
 
 | 失败形态 | 你会看到什么 | 更安全的写法 |
 | --- | --- | --- |
+| `$home = Join-Path $env:TEMP 'isolated-home'; Remove-Item $home -Recurse -Force` | `Cannot overwrite variable HOME because it is read-only or constant`（非终止错误，删除仍会执行） | 不要给自动变量赋值（`$home` 就是 `$HOME`，只读的用户目录路径）。配合 `$ErrorActionPreference = 'Stop'`、用 `$env:TEMP` 取临时目录，并在执行生成脚本前跑 `Test-AgentScript.ps1`。 |
 | Windows PowerShell 5.1 里执行 `git status && npm test` | `The token '&&' is not a valid statement separator in this version.` | 改用 `;` 或 `if ($LASTEXITCODE -eq 0) { ... }`；避免 Bash 风格的 `rm -rf`。 |
 | 未检查 `rg` 是否安装就执行 `rg MARKER C:\Projects\example` | `The term 'rg' is not recognized` | 先运行 `Get-Command rg`，或回退到 `Select-String`。 |
 | `Get-Content C:\Projects\example path\file.txt` | `Cannot find path` | 给路径加引号，并使用 `-LiteralPath 'C:\Projects\example path\file.txt'`。 |
@@ -152,6 +154,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerSh
 - [v0.7.0](docs/releases/v0.7.0.md)：DSH 插件包。
 - [v0.7.1](docs/releases/v0.7.1.md)：DSH 安装摩擦修复。
 - [v0.7.2](docs/releases/v0.7.2.md)：DSH 插件 doctor 检查。
+- [v0.8.0](docs/releases/v0.8.0.md)：Windows 护栏与预检（`Test-AgentScript.ps1`、`doctor --env`）。
 
 ## 贡献与安全
 
@@ -169,3 +172,4 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerSh
 - `Invoke-AgentPowerShell.ps1` 是只读且基于白名单的，不是通用 PowerShell 脚本执行器。
 - 破坏性命令不会自动执行，需要在 runner 之外完成校验。
 - 失败语料只接受经过维护者评审、脱敏并最小化的案例。
+- DSH 宿主/桌面自身的缺陷（PTY 启动、Windows 沙箱 ACL、CUA、更新器、BOM 解析）不在本项目范围内；本技能只覆盖 agent 侧命令形态、编码指引和静态预检。

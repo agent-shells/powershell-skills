@@ -22,7 +22,7 @@ powershell-skills doctor
 DeepSeek Harness users can also install it as a DSH plugin:
 
 ```powershell
-dsh plugin --profile web add @agent-shells/powershell-skills@0.7.2
+dsh plugin --profile web add @agent-shells/powershell-skills@0.8.0
 ```
 
 The version is pinned because DSH's pnpm profile skips versions published in the last 24 hours: within a day of a release the unversioned command and `@latest` both resolve an older release (right after v0.7.0 they resolved 0.5.1, which has no DSH bundle and only prints `installed as a plain dependency, not a profile layer`). After 24 hours the unversioned command resolves the newest release. Verify the plugin is in the profile with `dsh --profile web --dump-config | Select-String powershell-command-runner`, or run `powershell-skills doctor` (the `dsh-plugin` check reports active profiles and catches a dependency that never became a bundle layer).
@@ -44,7 +44,7 @@ powershell-skills install dsh
 Install from a specific tag or branch:
 
 ```powershell
-npm install -g github:agent-shells/powershell-skills#v0.7.2
+npm install -g github:agent-shells/powershell-skills#v0.8.0
 ```
 
 ## Features
@@ -53,10 +53,11 @@ npm install -g github:agent-shells/powershell-skills#v0.7.2
 - Claude Code adapter for personal skill discovery under `~/.claude/skills`.
 - DeepSeek Harness (DSH) adapter for skill discovery under `~/.dsh/skills`.
 - DSH plugin bundle: `dsh plugin add @agent-shells/powershell-skills` registers the skill from the installed package.
-- `powershell-skills` CLI for install, update, and doctor workflows.
+- `powershell-skills` CLI for install, update, and doctor workflows; `doctor --env` reports PowerShell versions, console/ANSI code pages, culture, PSReadLine, and execution policy.
 - Shared execution contract, pattern catalog, and sanitized failure corpus.
 - PowerShell helper scripts for path resolution, command discovery, failure classification, external application execution, and read-only cmdlet execution.
 - `Invoke-AgentPowerShell.ps1` for structured, allowlisted, read-only cmdlets.
+- `Test-AgentScript.ps1` static preflight for generated scripts: automatic-variable assignment (`$home`), unverified recursive deletes, PowerShell 5.1 `&&`, and BOM-risky writes.
 - Windows PowerShell 5.1 and PowerShell 7 verification through GitHub Actions CI.
 
 ## Triggering
@@ -84,6 +85,7 @@ These are recurring failure shapes the skill targets. Error excerpts come from s
 
 | Failing shape | What you see | Safer shape |
 | --- | --- | --- |
+| `$home = Join-Path $env:TEMP 'isolated-home'; Remove-Item $home -Recurse -Force` | `Cannot overwrite variable HOME because it is read-only or constant` (non-terminating; the delete still runs) | Never assign automatic variables (`$home` is `$HOME`, the read-only profile path). Set `$ErrorActionPreference = 'Stop'`, use `$env:TEMP`, and run `Test-AgentScript.ps1` before executing generated scripts. |
 | `git status && npm test` in Windows PowerShell 5.1 | `The token '&&' is not a valid statement separator in this version.` | Use `;` or `if ($LASTEXITCODE -eq 0) { ... }`; avoid Bash-only `rm -rf`. |
 | `rg MARKER C:\Projects\example` when `rg` is not installed | `The term 'rg' is not recognized` | Run `Get-Command rg` first, or fall back to `Select-String`. |
 | `Get-Content C:\Projects\example path\file.txt` | `Cannot find path` | Quote the path and use `-LiteralPath 'C:\Projects\example path\file.txt'`. |
@@ -150,6 +152,7 @@ Expected result:
 - [v0.7.0](docs/releases/v0.7.0.md): DSH plugin bundle.
 - [v0.7.1](docs/releases/v0.7.1.md): DSH install friction fixes.
 - [v0.7.2](docs/releases/v0.7.2.md): DSH plugin doctor check.
+- [v0.8.0](docs/releases/v0.8.0.md): Windows guardrails and preflight (`Test-AgentScript.ps1`, `doctor --env`).
 
 ## Contributing and Security
 
@@ -167,3 +170,4 @@ This project accepts normal reviewed issues and pull requests. It does not inclu
 - `Invoke-AgentPowerShell.ps1` is read-only and allowlist-based; it is not a general PowerShell script runner.
 - Destructive command execution is not automated and requires validation outside the runner.
 - The failure corpus accepts only maintainer-reviewed, sanitized, minimized cases.
+- DSH host/desktop defects (PTY startup, Windows sandbox ACL, CUA, updater, BOM parsing) are outside this project; the skill covers agent-side command shapes, encoding guidance, and static preflight checks only.

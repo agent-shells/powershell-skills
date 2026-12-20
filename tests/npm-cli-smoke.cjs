@@ -79,6 +79,32 @@ try {
   assert.ok(doctorData.checks.some((check) => check.id === "package-files" && check.status === "ok"), "doctor should verify package files");
   assert.ok(doctorData.checks.some((check) => check.id === "npm" && check.status === "ok"), "doctor should detect npm");
   assert.ok(!doctorData.checks.some((check) => check.id === "dsh-plugin"), "doctor should not report a DSH plugin without profiles");
+  assert.strictEqual(doctorData.environment, undefined, "doctor without --env should not include environment details");
+
+  const doctorEnv = runCli([
+    "doctor",
+    "--json",
+    "--env",
+    "--codex-home",
+    doctorCodexHome,
+    "--claude-home",
+    doctorClaudeHome,
+    "--dsh-home",
+    doctorDshHome
+  ]);
+  assertExit(doctorEnv, 0, "doctor --json --env");
+  const doctorEnvData = parseJson(doctorEnv, "doctor --json --env");
+  assert.ok(doctorEnvData.environment && doctorEnvData.environment.powershell, "doctor --env should include a powershell environment probe");
+  assert.ok(doctorEnvData.environment.pwsh, "doctor --env should include a pwsh environment probe");
+  assert.strictEqual(typeof doctorEnvData.environment.powershell.available, "boolean", "powershell probe should report availability");
+  if (doctorEnvData.environment.powershell.available) {
+    assert.ok(doctorEnvData.environment.powershell.ps_version, "powershell probe should report ps_version");
+    assert.ok(Number.isInteger(doctorEnvData.environment.powershell.ansi_code_page), "powershell probe should report ansi_code_page");
+    assert.ok(doctorEnvData.environment.powershell.culture, "powershell probe should report culture");
+  }
+  const doctorEnvText = runCli(["doctor", "--env", "--codex-home", doctorCodexHome, "--claude-home", doctorClaudeHome, "--dsh-home", doctorDshHome]);
+  assertExit(doctorEnvText, 0, "doctor --env (text)");
+  assert.match(doctorEnvText.stdout, /\[ENV\] powershell:/, "doctor --env text output should include the powershell environment line");
 
   const pluginDshHome = tempDir("doctor-dsh-plugin");
   tempRoots.push(pluginDshHome);
