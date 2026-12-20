@@ -78,6 +78,76 @@ try {
   assert.ok(Array.isArray(doctorData.checks), "doctor checks should be an array");
   assert.ok(doctorData.checks.some((check) => check.id === "package-files" && check.status === "ok"), "doctor should verify package files");
   assert.ok(doctorData.checks.some((check) => check.id === "npm" && check.status === "ok"), "doctor should detect npm");
+  assert.ok(!doctorData.checks.some((check) => check.id === "dsh-plugin"), "doctor should not report a DSH plugin without profiles");
+
+  const pluginDshHome = tempDir("doctor-dsh-plugin");
+  tempRoots.push(pluginDshHome);
+  const pluginProfileDir = path.join(pluginDshHome, "profiles", "web");
+  fs.mkdirSync(path.join(pluginProfileDir, "node_modules", "@agent-shells", "powershell-skills"), { recursive: true });
+  fs.writeFileSync(
+    path.join(pluginProfileDir, "package.json"),
+    JSON.stringify({
+      name: "dsh-profile-web",
+      private: true,
+      dependencies: { [pkg.name]: "0.7.1" },
+      dsh: { profile: { bundles: ["@deepseek-ai/dsh-base", pkg.name] } }
+    })
+  );
+  fs.writeFileSync(
+    path.join(pluginProfileDir, "node_modules", "@agent-shells", "powershell-skills", "package.json"),
+    JSON.stringify({ name: pkg.name, version: "0.7.1" })
+  );
+  const doctorPlugin = runCli([
+    "doctor",
+    "--json",
+    "--codex-home",
+    doctorCodexHome,
+    "--claude-home",
+    doctorClaudeHome,
+    "--dsh-home",
+    pluginDshHome
+  ]);
+  assertExit(doctorPlugin, 0, "doctor --json (DSH plugin)");
+  const doctorPluginData = parseJson(doctorPlugin, "doctor --json (DSH plugin)");
+  const pluginCheck = doctorPluginData.checks.find((check) => check.id === "dsh-plugin");
+  assert.ok(pluginCheck && pluginCheck.status === "ok", "doctor should detect an active DSH plugin profile");
+  assert.strictEqual(pluginCheck.profiles[0].profile, "web");
+  assert.strictEqual(pluginCheck.profiles[0].installed, "0.7.1");
+  assert.ok(!doctorPluginData.checks.some((check) => check.id === "dsh-skill"), "doctor should not warn about the disk skill when the plugin is active");
+
+  const staleDshHome = tempDir("doctor-dsh-stale");
+  tempRoots.push(staleDshHome);
+  const staleProfileDir = path.join(staleDshHome, "profiles", "web");
+  fs.mkdirSync(path.join(staleProfileDir, "node_modules", "@agent-shells", "powershell-skills"), { recursive: true });
+  fs.writeFileSync(
+    path.join(staleProfileDir, "package.json"),
+    JSON.stringify({
+      name: "dsh-profile-web",
+      private: true,
+      dependencies: { [pkg.name]: "^0.5.1" },
+      dsh: { profile: { bundles: ["@deepseek-ai/dsh-base"] } }
+    })
+  );
+  fs.writeFileSync(
+    path.join(staleProfileDir, "node_modules", "@agent-shells", "powershell-skills", "package.json"),
+    JSON.stringify({ name: pkg.name, version: "0.5.1" })
+  );
+  const doctorStale = runCli([
+    "doctor",
+    "--json",
+    "--codex-home",
+    doctorCodexHome,
+    "--claude-home",
+    doctorClaudeHome,
+    "--dsh-home",
+    staleDshHome
+  ]);
+  assertExit(doctorStale, 0, "doctor --json (stale DSH plugin)");
+  const doctorStaleData = parseJson(doctorStale, "doctor --json (stale DSH plugin)");
+  const staleCheck = doctorStaleData.checks.find((check) => check.id === "dsh-plugin");
+  assert.ok(staleCheck && staleCheck.status === "warn", "doctor should warn when the DSH plugin dependency is not an active bundle");
+  assert.match(staleCheck.message, /not registered as a profile bundle/);
+  assert.ok(!doctorStaleData.checks.some((check) => check.id === "dsh-skill"), "doctor should not add the disk-skill warning when a plugin profile exists");
 
   const codexHome = tempDir("codex-home");
   tempRoots.push(codexHome);
