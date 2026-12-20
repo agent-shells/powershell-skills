@@ -37,10 +37,10 @@ powershell-skills install claude-code
 powershell-skills install dsh
 ```
 
-GitHub install is still supported for unreleased branches or tags:
+Install from a specific tag or branch:
 
 ```powershell
-npm install -g github:agent-shells/powershell-skills#v0.5.1
+npm install -g github:agent-shells/powershell-skills#v0.7.0
 ```
 
 ## Features
