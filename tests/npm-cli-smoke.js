@@ -58,8 +58,18 @@ try {
 
   const doctorCodexHome = tempDir("doctor-codex");
   const doctorClaudeHome = tempDir("doctor-claude");
-  tempRoots.push(doctorCodexHome, doctorClaudeHome);
-  const doctor = runCli(["doctor", "--json", "--codex-home", doctorCodexHome, "--claude-home", doctorClaudeHome]);
+  const doctorDshHome = tempDir("doctor-dsh");
+  tempRoots.push(doctorCodexHome, doctorClaudeHome, doctorDshHome);
+  const doctor = runCli([
+    "doctor",
+    "--json",
+    "--codex-home",
+    doctorCodexHome,
+    "--claude-home",
+    doctorClaudeHome,
+    "--dsh-home",
+    doctorDshHome
+  ]);
   assertExit(doctor, 0, "doctor --json");
   const doctorData = parseJson(doctor, "doctor --json");
   assert.match(doctorData.status, /^(ok|warn)$/);
@@ -85,9 +95,31 @@ try {
   assert.strictEqual(claudeInstallData.status, "success");
   assert.ok(fs.existsSync(path.join(claudeHome, "skills", "powershell-command-runner", "SKILL.md")), "Claude Code SKILL.md should be installed");
 
+  const dshHome = tempDir("dsh-home");
+  tempRoots.push(dshHome);
+  const dshInstall = runCli(["install", "dsh", "--dsh-home", dshHome, "--json"]);
+  assertExit(dshInstall, 0, "install dsh");
+  const dshInstallData = parseJson(dshInstall, "install dsh");
+  assert.strictEqual(dshInstallData.status, "success");
+  const dshSkillPath = path.join(dshHome, "skills", "powershell-command-runner", "SKILL.md");
+  assert.ok(fs.existsSync(dshSkillPath), "DSH SKILL.md should be installed");
+  assert.ok(
+    fs.existsSync(path.join(dshHome, "skills", "powershell-command-runner", "core", "execution-contract.md")),
+    "DSH install should bundle core/"
+  );
+  const dshSkillText = fs.readFileSync(dshSkillPath, "utf8");
+  assert.ok(!dshSkillText.includes("../../../core"), "DSH SKILL.md should not keep repo-relative core references");
+  assert.ok(dshSkillText.includes("core/execution-contract.md"), "DSH SKILL.md should reference skill-relative core paths");
+  const dshSkillBytes = fs.readFileSync(dshSkillPath);
+  assert.ok(
+    !(dshSkillBytes[0] === 0xef && dshSkillBytes[1] === 0xbb && dshSkillBytes[2] === 0xbf),
+    "DSH SKILL.md must not start with a UTF-8 BOM; DSH ignores frontmatter behind a BOM"
+  );
+
   const allCodexHome = tempDir("all-codex-home");
   const allClaudeHome = tempDir("all-claude-home");
-  tempRoots.push(allCodexHome, allClaudeHome);
+  const allDshHome = tempDir("all-dsh-home");
+  tempRoots.push(allCodexHome, allClaudeHome, allDshHome);
   const allInstall = runCli([
     "install",
     "all",
@@ -95,12 +127,14 @@ try {
     allCodexHome,
     "--claude-home",
     allClaudeHome,
+    "--dsh-home",
+    allDshHome,
     "--json"
   ]);
   assertExit(allInstall, 0, "install all");
   const allInstallData = parseJson(allInstall, "install all");
   assert.strictEqual(allInstallData.status, "success");
-  assert.strictEqual(allInstallData.results.length, 2);
+  assert.strictEqual(allInstallData.results.length, 3);
 
   const updateDryRun = runCli(["update", "--dry-run", "--json"]);
   assertExit(updateDryRun, 0, "update --dry-run --json");

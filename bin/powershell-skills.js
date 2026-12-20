@@ -13,15 +13,16 @@ const packageName = pkg.name;
 function usage() {
   return [
     "Usage:",
-    "  powershell-skills install [codex|claude-code|all] [options]",
+    "  powershell-skills install [codex|claude-code|dsh|all] [options]",
     "  powershell-skills doctor [options]",
-    "  powershell-skills update [codex|claude-code|all] [options]",
+    "  powershell-skills update [codex|claude-code|dsh|all] [options]",
     "  powershell-skills --version",
     "",
     "Options:",
     "  --json                 Print machine-readable JSON.",
     "  --codex-home <path>    Override Codex home for install/doctor.",
     "  --claude-home <path>   Override Claude Code home for install/doctor.",
+    "  --dsh-home <path>      Override DeepSeek Harness home for install/doctor.",
     "  --powershell <path>    PowerShell executable to use for installer dispatch.",
     "  --force                Replace an existing unmanaged skill target.",
     "  --dry-run              Show update actions without running npm.",
@@ -34,13 +35,14 @@ function normalizeTarget(target) {
   if (!target) return "all";
   const value = String(target).trim().toLowerCase();
   if (value === "claude") return "claude-code";
+  if (value === "deepseek-harness") return "dsh";
   return value;
 }
 
 function targetList(target) {
   const normalized = normalizeTarget(target);
-  if (normalized === "all") return ["codex", "claude-code"];
-  if (normalized === "codex" || normalized === "claude-code") return [normalized];
+  if (normalized === "all") return ["codex", "claude-code", "dsh"];
+  if (normalized === "codex" || normalized === "claude-code" || normalized === "dsh") return [normalized];
   throw new Error(`Unsupported target: ${target}`);
 }
 
@@ -52,6 +54,7 @@ function parseArgs(argv) {
     skipInstall: false,
     codexHome: null,
     claudeHome: null,
+    dshHome: null,
     powershell: null
   };
   const positionals = [];
@@ -74,6 +77,10 @@ function parseArgs(argv) {
       i++;
       if (i >= argv.length) throw new Error("--claude-home requires a value");
       options.claudeHome = argv[i];
+    } else if (token === "--dsh-home") {
+      i++;
+      if (i >= argv.length) throw new Error("--dsh-home requires a value");
+      options.dshHome = argv[i];
     } else if (token === "--powershell") {
       i++;
       if (i >= argv.length) throw new Error("--powershell requires a value");
@@ -111,6 +118,11 @@ function defaultCodexHome() {
 function defaultClaudeHome() {
   if (process.env.CLAUDE_HOME) return path.resolve(process.env.CLAUDE_HOME);
   return path.join(os.homedir(), ".claude");
+}
+
+function defaultDshHome() {
+  if (process.env.DSH_HOME) return path.resolve(process.env.DSH_HOME);
+  return path.join(os.homedir(), ".dsh");
 }
 
 function defaultPowerShell() {
@@ -186,6 +198,13 @@ function scriptForTarget(target) {
       homeValue: null
     };
   }
+  if (target === "dsh") {
+    return {
+      script: path.join(packageRoot, "scripts", "install-dsh-global.ps1"),
+      homeFlag: "-DshHome",
+      homeValue: null
+    };
+  }
   throw new Error(`Unsupported target: ${target}`);
 }
 
@@ -202,6 +221,9 @@ function installOne(target, options) {
   }
   if (target === "claude-code" && options.claudeHome) {
     psArgs.push(dispatch.homeFlag, options.claudeHome);
+  }
+  if (target === "dsh" && options.dshHome) {
+    psArgs.push(dispatch.homeFlag, options.dshHome);
   }
   if (options.force) {
     psArgs.push("-Force");
@@ -275,9 +297,11 @@ function commandDoctor(options) {
     "LICENSE",
     "scripts/install-codex-global.ps1",
     "scripts/install-claude-global.ps1",
+    "scripts/install-dsh-global.ps1",
     "core/tests/run-smoke.ps1",
     "adapters/codex/powershell-command-runner/SKILL.md",
-    "adapters/claude-code/powershell-command-runner/SKILL.md"
+    "adapters/claude-code/powershell-command-runner/SKILL.md",
+    "adapters/dsh/powershell-command-runner/SKILL.md"
   ];
 
   const missingFiles = requiredFiles.filter((relativePath) => !fs.existsSync(path.join(packageRoot, relativePath)));
@@ -327,6 +351,14 @@ function commandDoctor(options) {
     addCheck(checks, "claude-code-skill", "warn", "Claude Code global skill is not installed.", { path: claudeSkill });
   }
 
+  const dshHome = options.dshHome ? path.resolve(options.dshHome) : defaultDshHome();
+  const dshSkill = path.join(dshHome, "skills", "powershell-command-runner", "SKILL.md");
+  if (fs.existsSync(dshSkill)) {
+    addCheck(checks, "dsh-skill", "ok", "DeepSeek Harness global skill is installed.", { path: dshSkill });
+  } else {
+    addCheck(checks, "dsh-skill", "warn", "DeepSeek Harness global skill is not installed.", { path: dshSkill });
+  }
+
   const hasError = checks.some((check) => check.status === "error");
   const hasWarn = checks.some((check) => check.status === "warn");
   const status = hasError ? "error" : hasWarn ? "warn" : "ok";
@@ -366,6 +398,7 @@ function commandUpdate(positionals, options) {
 
   if (options.codexHome) installCommandDisplay.push("--codex-home", options.codexHome);
   if (options.claudeHome) installCommandDisplay.push("--claude-home", options.claudeHome);
+  if (options.dshHome) installCommandDisplay.push("--dsh-home", options.dshHome);
   if (options.force) installCommandDisplay.push("--force");
 
   if (options.dryRun) {
@@ -398,6 +431,7 @@ function commandUpdate(positionals, options) {
   const installArgs = ["install", normalizedTarget];
   if (options.codexHome) installArgs.push("--codex-home", options.codexHome);
   if (options.claudeHome) installArgs.push("--claude-home", options.claudeHome);
+  if (options.dshHome) installArgs.push("--dsh-home", options.dshHome);
   if (options.force) installArgs.push("--force");
   if (options.json) installArgs.push("--json");
 

@@ -28,6 +28,7 @@ Install only one adapter:
 ```powershell
 powershell-skills install codex
 powershell-skills install claude-code
+powershell-skills install dsh
 ```
 
 GitHub install is still supported for unreleased branches or tags:
@@ -40,6 +41,7 @@ npm install -g github:agent-shells/powershell-skills#v0.5.1
 
 - Codex adapter for user-level skill discovery under `~/.codex/skills`.
 - Claude Code adapter for personal skill discovery under `~/.claude/skills`.
+- DeepSeek Harness (DSH) adapter for skill discovery under `~/.dsh/skills`.
 - `powershell-skills` CLI for install, update, and doctor workflows.
 - Shared execution contract, pattern catalog, and sanitized failure corpus.
 - PowerShell helper scripts for path resolution, command discovery, failure classification, external application execution, and read-only cmdlet execution.
@@ -52,7 +54,8 @@ The adapters are written for agents, not for humans to prefix every command manu
 
 - Codex discovers `powershell-command-runner` from `~/.codex/skills`.
 - Claude Code discovers `powershell-command-runner` from `~/.claude/skills`.
-- Both adapters describe Windows, PowerShell, path handling, encoding, filesystem, timeout, and command-failure tasks as trigger cases.
+- DeepSeek Harness discovers `powershell-command-runner` from `~/.dsh/skills`.
+- All adapters describe Windows, PowerShell, path handling, encoding, filesystem, timeout, and command-failure tasks as trigger cases.
 
 If a current agent session has not refreshed its skill index, restart the agent or start a new session. Details are in [adapter behavior](docs/adapters.md).
 
@@ -71,6 +74,7 @@ The npm layer is distribution and install UX. PowerShell scripts remain the comp
 ```powershell
 powershell-skills install codex
 powershell-skills install claude-code
+powershell-skills install dsh
 powershell-skills install all
 powershell-skills doctor
 powershell-skills update
@@ -115,6 +119,7 @@ Expected result:
 - [v0.4](docs/releases/v0.4.md): npm distribution, update, doctor, and install UX.
 - [v0.5](docs/releases/v0.5.md): read-only PowerShell cmdlet helper.
 - [v0.5.1](docs/releases/v0.5.1.md): README and documentation polish.
+- [v0.6](docs/releases/v0.6.md): DeepSeek Harness (DSH) adapter.
 
 ## Contributing and Security
 
@@ -126,7 +131,7 @@ This project accepts normal reviewed issues and pull requests. It does not inclu
 
 ## Current Limits
 
-- Supported adapters are Codex and Claude Code.
+- Supported adapters are Codex, Claude Code, and DeepSeek Harness (DSH).
 - Updates are explicit; there is no background auto-update service.
 - `Invoke-AgentCommand.ps1` runs external applications only.
 - `Invoke-AgentPowerShell.ps1` is read-only and allowlist-based; it is not a general PowerShell script runner.
