@@ -59,8 +59,10 @@ When installed globally, the installer bundles `core/` inside the skill director
 The npm package also declares a `dsh.bundle` manifest, so it installs as a DSH plugin:
 
 ```powershell
-dsh plugin --profile web add @agent-shells/powershell-skills
+dsh plugin --profile web add @agent-shells/powershell-skills@0.7.1
 ```
+
+The version is pinned because DSH's pnpm profile skips versions published in the last 24 hours; see the README for details. The plugin imports `@deepseek-ai/dsh-skill-filesystem` through a `peerDependencies` range (`>=0.3.0-0 <0.4.0`), which the DSH host runtime provides.
 
 The plugin entry (`index.js`) mounts a dedicated `dsh-skill-filesystem` provider over the bundled `adapters/dsh/` directory, registering the same `powershell-command-runner` skill from the installed package. `cordis.patch.yml` inserts the plugin row into a profile composition. This is the installation contract used by community plugin indexes such as the awesome-dsh-plugin list.
 
