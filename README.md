@@ -177,3 +177,7 @@ This project accepts normal reviewed issues and pull requests. It does not inclu
 - Destructive command execution is not automated and requires validation outside the runner.
 - The failure corpus accepts only maintainer-reviewed, sanitized, minimized cases.
 - DSH host/desktop defects (PTY startup, Windows sandbox ACL, CUA, updater, BOM parsing) are outside this project; the skill covers agent-side command shapes, encoding guidance, and static preflight checks only.
+
+---
+
+If this project saves you a failed PowerShell loop on Windows, a GitHub star helps other agent users find it.
