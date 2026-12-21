@@ -177,3 +177,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerSh
 - 破坏性命令不会自动执行，需要在 runner 之外完成校验。
 - 失败语料只接受经过维护者评审、脱敏并最小化的案例。
 - DSH 宿主/桌面自身的缺陷（PTY 启动、Windows 沙箱 ACL、CUA、更新器、BOM 解析）不在本项目范围内；本技能只覆盖 agent 侧命令形态、编码指引和静态预检。
+
+---
+
+如果它帮你少踩了一个 Windows PowerShell 的坑，欢迎点个 Star，让更多用 agent 的人找到它。
