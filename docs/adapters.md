@@ -60,7 +60,7 @@ When installed globally, the installer bundles `core/` inside the skill director
 The npm package also declares a `dsh.bundle` manifest, so it installs as a DSH plugin:
 
 ```powershell
-dsh plugin --profile web add @agent-shells/powershell-skills@0.9.0
+dsh plugin --profile web add @agent-shells/powershell-skills@0.9.1
 ```
 
 The version is pinned because DSH's pnpm profile skips versions published in the last 24 hours; see the README for details. The plugin imports `@deepseek-ai/dsh-skill-filesystem` through a `peerDependencies` range (`>=0.3.0-0 <0.4.0`), which the DSH host runtime provides. `powershell-skills doctor` reports a `dsh-plugin` check that lists active profiles and flags a dependency that is not registered as a profile bundle.
@@ -80,6 +80,14 @@ The shared agents installer copies a self-contained skill to:
 Pi, Oh My Pi, Pi Desktop, and other runtimes that implement the [Agent Skills specification](https://agentskills.io/specification) scan the shared `~/.agents/skills` root (DSH also scans it as its `user-agents` layer). Set `AGENTS_HOME` to install to a non-default home. `pi`, `omp`, `oh-my-pi`, and `pi-desktop` are aliases for the `agents` install target.
 
 When installed globally, the installer bundles `core/` inside the skill directory and rewrites core references to skill-relative `core/...` paths, because Agent Skills runtimes resolve skill-relative resources against the installed skill directory. The installed `SKILL.md` is written without a UTF-8 BOM so strict frontmatter parsers accept it.
+
+`package.json` also declares a `pi` manifest (`"pi": { "skills": ["./adapters/agents"] }`) and the `pi-package` keyword, so Pi can load the same skill straight from the installed npm package:
+
+```powershell
+pi install npm:@agent-shells/powershell-skills
+```
+
+In that case the source adapter's `../../../core` references resolve inside the npm package (which ships `core/` at its root), so no copy step is needed. The package is eligible for the Pi package gallery.
 
 ## Refreshing Discovery
 
