@@ -75,7 +75,8 @@ for (const adapterName of adapterNames) {
 
   const expected = Buffer.from(rendered, "utf8");
   const current = fs.existsSync(targetPath) ? fs.readFileSync(targetPath) : null;
-  if (current && current.equals(expected)) continue;
+  // Git checkouts on Windows may use CRLF; compare normalized text while still rejecting BOMs or other drift.
+  if (current && current.toString("utf8").replace(/\r\n/g, "\n") === rendered) continue;
 
   if (checkOnly) {
     stale.push(path.relative(root, targetPath).split(path.sep).join("/"));
