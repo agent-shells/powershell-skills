@@ -54,10 +54,11 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerSh
 
 Maintainers publish through npm trusted publishing (OIDC); no npm token is stored for releases:
 
-1. Bump the version in `package.json`, add a `CHANGELOG.md` entry, and update the pinned DSH install version in `README.md` and `docs/adapters.md`.
+1. Bump the version in `package.json`, add a `CHANGELOG.md` entry, and run `scripts/sync-version-pins.ps1` to update the pinned DSH install version and GitHub tag pins in `README.md`, `README.zh.md`, and `docs/adapters.md`.
 2. Add `docs/releases/v<version>.md` with the release notes (optional; without it the GitHub Release falls back to generated notes).
-3. Merge to `main`.
-4. Run the `Release` workflow manually (`workflow_dispatch`) on `main`.
+3. Run the local gates: `npm test`, `npm run validate:manifests`, `npm run test:package`, `pwsh scripts/sync-version-pins.ps1 -Check`, and `scripts/verify-v0.1.ps1` (Windows PowerShell 5.1 and PowerShell 7).
+4. Merge to `main`.
+5. Run the `Release` workflow manually (`workflow_dispatch`) on `main`.
 
 The `Release` workflow runs the npm CLI tests and then publishes with provenance. After the npm publish succeeds, it creates and pushes the annotated tag `v<version>` and creates the GitHub Release: the first heading of `docs/releases/v<version>.md` becomes the release title and the rest becomes the release body. Creating a tag or release that already exists is skipped, so a manually created GitHub Release (`release: published`) still publishes to npm without duplicating them.
 

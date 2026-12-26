@@ -31,7 +31,9 @@
   ],
   "scripts": {
     "test": "npm run test:npm",
-    "test:npm": "node tests/npm-cli-smoke.cjs"
+    "test:npm": "node tests/npm-cli-smoke.cjs",
+    "test:package": "node tests/package-smoke.cjs",
+    "validate:manifests": "node scripts/validate-manifests.cjs"
   },
   "repository": {
     "type": "git",

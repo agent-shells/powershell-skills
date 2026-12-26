@@ -40,6 +40,12 @@ jobs:
         run: |
           npm test
 
+      - name: Validate manifests and version pins
+        shell: pwsh
+        run: |
+          node scripts/validate-manifests.cjs
+          pwsh -NoProfile -File scripts/sync-version-pins.ps1 -Check
+
       - name: Run smoke tests
         shell: pwsh
         run: |
@@ -49,3 +55,21 @@ jobs:
         shell: pwsh
         run: |
           & "${{ matrix.powershell.executable }}" -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerShellExe "${{ matrix.powershell.executable }}"
+
+  package-validation:
+    name: Package tarball validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validate manifests
+        run: node scripts/validate-manifests.cjs
+
+      - name: Validate packaged tarball
+        run: npm run test:package

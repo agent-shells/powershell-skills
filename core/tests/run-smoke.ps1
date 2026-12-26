@@ -400,6 +400,15 @@ try {
     Assert-True ($stdoutFailureResult.Data.exit_code -eq 3) "Expected child exit_code=3"
     Assert-True ($stdoutFailureResult.Data.classification -eq "path-handling") "Expected classification from stdout fallback"
 
+    $cmdShimPath = Join-Path $workspace "absolute-shim.cmd"
+    Set-Content -LiteralPath $cmdShimPath -Value @("@echo off", "echo shim-exit-code", "exit /b 7") -Encoding ASCII
+    $cmdShimSpecPath = Join-Path $workspace "absolute-shim.json"
+    Write-JsonSpec @{ command = $cmdShimPath; args = @(); cwd = $workspace; timeout_seconds = 15; env = @{} } $cmdShimSpecPath
+    $cmdShimResult = Invoke-ScriptJson "Invoke-AgentCommand.ps1" @("-SpecPath", $cmdShimSpecPath)
+    Assert-True ($cmdShimResult.ExitCode -eq 1) "failing absolute .cmd shim should exit 1"
+    Assert-True ($cmdShimResult.Data.exit_code -eq 7) "Expected final native exit code 7 from absolute .cmd shim"
+    Assert-True ($cmdShimResult.Data.stdout -match "shim-exit-code") "Expected absolute .cmd shim stdout capture"
+
     # Wall-clock and JSON duration include PowerShell startup, WMI, stream closing, and taskkill overhead.
     # Keep a wide margin under the nested child sleep so slow CI runners do not fail this check, while
     # a regression that waits for the nested child (20s) still trips the 11s wall-clock limit.
