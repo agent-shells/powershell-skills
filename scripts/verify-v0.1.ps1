@@ -238,6 +238,7 @@ function Test-IsolatedGlobalInstall {
         New-Item -ItemType Directory -Path (Join-Path $tempRepo "adapters\codex") -Force | Out-Null
 
         Copy-Item -LiteralPath (Join-RepoPath "scripts\install-codex-global.ps1") -Destination (Join-Path $tempRepo "scripts\install-codex-global.ps1")
+        Copy-Item -LiteralPath (Join-RepoPath "scripts\install-skill-global.ps1") -Destination (Join-Path $tempRepo "scripts\install-skill-global.ps1")
         Copy-Item -LiteralPath (Join-RepoPath "adapters\codex\powershell-command-runner") -Destination (Join-Path $tempRepo "adapters\codex\powershell-command-runner") -Recurse
         Copy-Item -LiteralPath (Join-RepoPath "core") -Destination (Join-Path $tempRepo "core") -Recurse
 
@@ -282,6 +283,7 @@ function Test-IsolatedClaudeGlobalInstall {
         New-Item -ItemType Directory -Path (Join-Path $tempRepo "adapters\claude-code") -Force | Out-Null
 
         Copy-Item -LiteralPath (Join-RepoPath "scripts\install-claude-global.ps1") -Destination (Join-Path $tempRepo "scripts\install-claude-global.ps1")
+        Copy-Item -LiteralPath (Join-RepoPath "scripts\install-skill-global.ps1") -Destination (Join-Path $tempRepo "scripts\install-skill-global.ps1")
         Copy-Item -LiteralPath (Join-RepoPath "adapters\claude-code\powershell-command-runner") -Destination (Join-Path $tempRepo "adapters\claude-code\powershell-command-runner") -Recurse
         Copy-Item -LiteralPath (Join-RepoPath "core") -Destination (Join-Path $tempRepo "core") -Recurse
 
@@ -325,6 +327,7 @@ function Test-IsolatedDshGlobalInstall {
         New-Item -ItemType Directory -Path (Join-Path $tempRepo "adapters\dsh") -Force | Out-Null
 
         Copy-Item -LiteralPath (Join-RepoPath "scripts\install-dsh-global.ps1") -Destination (Join-Path $tempRepo "scripts\install-dsh-global.ps1")
+        Copy-Item -LiteralPath (Join-RepoPath "scripts\install-skill-global.ps1") -Destination (Join-Path $tempRepo "scripts\install-skill-global.ps1")
         Copy-Item -LiteralPath (Join-RepoPath "adapters\dsh\powershell-command-runner") -Destination (Join-Path $tempRepo "adapters\dsh\powershell-command-runner") -Recurse
         Copy-Item -LiteralPath (Join-RepoPath "core") -Destination (Join-Path $tempRepo "core") -Recurse
 
@@ -372,6 +375,7 @@ function Test-IsolatedAgentsGlobalInstall {
         New-Item -ItemType Directory -Path (Join-Path $tempRepo "adapters\agents") -Force | Out-Null
 
         Copy-Item -LiteralPath (Join-RepoPath "scripts\install-agents-global.ps1") -Destination (Join-Path $tempRepo "scripts\install-agents-global.ps1")
+        Copy-Item -LiteralPath (Join-RepoPath "scripts\install-skill-global.ps1") -Destination (Join-Path $tempRepo "scripts\install-skill-global.ps1")
         Copy-Item -LiteralPath (Join-RepoPath "adapters\agents\powershell-command-runner") -Destination (Join-Path $tempRepo "adapters\agents\powershell-command-runner") -Recurse
         Copy-Item -LiteralPath (Join-RepoPath "core") -Destination (Join-Path $tempRepo "core") -Recurse
 
@@ -465,7 +469,11 @@ $requiredFiles = @(
     "scripts\install-codex-global.ps1",
     "scripts\install-claude-global.ps1",
     "scripts\install-dsh-global.ps1",
-    "scripts\install-agents-global.ps1"
+    "scripts\install-agents-global.ps1",
+    "scripts\install-skill-global.ps1",
+    "scripts\validate-manifests.cjs",
+    "scripts\sync-version-pins.ps1",
+    "tests\package-smoke.cjs"
 )
 
 foreach ($relativePath in $requiredFiles) {
@@ -526,6 +534,21 @@ $packageJson = $packageText | ConvertFrom-Json
 Assert-True ($packageJson.name -eq "@agent-shells/powershell-skills") "package.json must use the expected npm package name"
 Assert-True (-not [string]::IsNullOrWhiteSpace([string]$packageJson.bin."powershell-skills")) "package.json must expose powershell-skills bin"
 Assert-True (-not [string]::IsNullOrWhiteSpace([string]$packageJson.scripts.test)) "package.json must define npm test"
+Assert-True ($packageJson.keywords -contains "dsh-plugin") "package.json must keep the dsh-plugin keyword"
+Assert-True ($packageJson.keywords -contains "pi-package") "package.json must keep the pi-package keyword"
+$dshPatchPath = [string]$packageJson.dsh.bundle.patch
+Assert-True (-not [string]::IsNullOrWhiteSpace($dshPatchPath) -and (Test-Path -LiteralPath (Join-RepoPath $dshPatchPath) -PathType Leaf)) "package.json dsh.bundle.patch must exist"
+
+$pinnedFiles = @("README.md", "README.zh.md", "docs\adapters.md")
+foreach ($pinnedFile in $pinnedFiles) {
+    $pinnedText = Get-Content -LiteralPath (Join-RepoPath $pinnedFile) -Raw
+    foreach ($match in [regex]::Matches($pinnedText, '@agent-shells/powershell-skills@(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)')) {
+        Assert-True ($match.Groups[1].Value -eq [string]$packageJson.version) "Version pin $($match.Value) in $pinnedFile must match package.json version $($packageJson.version)"
+    }
+    foreach ($match in [regex]::Matches($pinnedText, 'github:agent-shells/powershell-skills#v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)')) {
+        Assert-True ($match.Groups[1].Value -eq [string]$packageJson.version) "GitHub tag pin $($match.Value) in $pinnedFile must match package.json version $($packageJson.version)"
+    }
+}
 
 $cliText = Get-Content -LiteralPath (Join-RepoPath "bin\powershell-skills.cjs") -Raw
 Assert-True ($cliText.Contains("powershell-skills doctor")) "CLI must include doctor usage"

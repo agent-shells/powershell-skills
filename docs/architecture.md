@@ -16,11 +16,14 @@ core/scripts/                                   helper scripts
 core/failure-corpus/                            sanitized failure evidence
 core/tests/run-smoke.ps1                        helper behavior smoke tests
 docs/                                           public project docs
-scripts/install-codex-global.ps1                Codex global installer
+scripts/install-skill-global.ps1                 Unified global installer (codex, claude-code, dsh, agents)
+scripts/install-codex-global.ps1                Codex global installer wrapper
 scripts/install-codex-local.ps1                 Codex repo-local installer
-scripts/install-claude-global.ps1               Claude Code global installer
-scripts/install-dsh-global.ps1                  DeepSeek Harness global installer
-scripts/install-agents-global.ps1               Shared agents global installer
+scripts/install-claude-global.ps1               Claude Code global installer wrapper
+scripts/install-dsh-global.ps1                  DeepSeek Harness global installer wrapper
+scripts/install-agents-global.ps1               Shared agents global installer wrapper
+scripts/validate-manifests.cjs                  package and SKILL.md manifest validation
+scripts/sync-version-pins.ps1                   sync and check pinned versions in docs
 scripts/verify-v0.1.ps1                         release verification
 tests/npm-cli-smoke.cjs                         npm CLI smoke tests
 ```
