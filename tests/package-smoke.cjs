@@ -51,25 +51,8 @@ try {
   }
 
   const packedFiles = new Set(packInfo.files.map((file) => file.path.replace(/\\/g, "/")));
-  const requiredFiles = [
-    "package.json",
-    "index.js",
-    "cordis.patch.yml",
-    "bin/powershell-skills.cjs",
-    "adapters/codex/powershell-command-runner/SKILL.md",
-    "adapters/claude-code/powershell-command-runner/SKILL.md",
-    "adapters/dsh/powershell-command-runner/SKILL.md",
-    "adapters/agents/powershell-command-runner/SKILL.md",
-    "core/scripts/Invoke-AgentCommand.ps1",
-    "core/scripts/Invoke-AgentPowerShell.ps1",
-    "core/scripts/AgentExperience.Common.ps1",
-    "core/scripts/Add-AgentLesson.ps1",
-    "core/scripts/Get-AgentExperience.ps1",
-    "core/scripts/Get-AgentExperienceReport.ps1",
-    "core/scripts/Optimize-AgentExperience.ps1",
-    "core/scripts/Export-AgentExperience.ps1",
-    "scripts/install-skill-global.ps1"
-  ];
+  const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, "scripts", "package-manifest.json"), "utf8"));
+  const requiredFiles = [...manifest.requiredFiles, "scripts/package-manifest.json"];
   for (const file of requiredFiles) {
     assert.ok(packedFiles.has(file), `tarball is missing required file: ${file}`);
   }

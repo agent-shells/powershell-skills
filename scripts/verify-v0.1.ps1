@@ -413,72 +413,28 @@ function Test-IsolatedAgentsGlobalInstall {
     }
 }
 
-$requiredFiles = @(
+$repositoryRequiredFiles = @(
     ".github\workflows\ci.yml",
-    "CHANGELOG.md",
     "CONTRIBUTING.md",
-    "LICENSE",
-    "README.md",
     "SECURITY.md",
     "package.json",
-    "bin\powershell-skills.cjs",
-    "index.js",
-    "cordis.patch.yml",
-    "core\execution-contract.md",
-    "core\scripts\Test-AgentCommand.ps1",
-    "core\scripts\Resolve-AgentPath.ps1",
-    "core\scripts\Classify-AgentFailure.ps1",
-    "core\scripts\Invoke-AgentCommand.ps1",
-    "core\scripts\Invoke-AgentPowerShell.ps1",
-    "core\scripts\Test-AgentScript.ps1",
-    "core\scripts\AgentExperience.Common.ps1",
-    "core\scripts\Add-AgentLesson.ps1",
-    "core\scripts\Get-AgentExperience.ps1",
-    "core\scripts\Get-AgentExperienceReport.ps1",
-    "core\scripts\Optimize-AgentExperience.ps1",
-    "core\scripts\Export-AgentExperience.ps1",
-    "core\pattern-catalog\powershell-variables.md",
-    "core\tests\run-smoke.ps1",
-    "tests\npm-cli-smoke.cjs",
-    "adapters\codex\powershell-command-runner\SKILL.md",
-    "adapters\codex\powershell-command-runner\agents\openai.yaml",
-    "adapters\claude-code\powershell-command-runner\SKILL.md",
-    "adapters\dsh\powershell-command-runner\SKILL.md",
-    "adapters\agents\powershell-command-runner\SKILL.md",
-    "docs\field-tests\README.md",
-    "docs\field-tests\2026-07-02-v0.3-claude-code-windows-path.md",
-    "docs\field-tests\2026-07-02-v0.3-codex-install-check.md",
-    "docs\field-tests\first-pass-issues.md",
-    "docs\adapters.md",
-    "docs\architecture.md",
-    "docs\compatibility.md",
-    "docs\helpers.md",
-    "docs\security-model.md",
-    "docs\releases\v0.1.md",
-    "docs\releases\v0.2.md",
-    "docs\releases\v0.3.md",
-    "docs\releases\v0.4.md",
-    "docs\releases\v0.5.md",
-    "docs\releases\v0.5.1.md",
-    "docs\releases\v0.6.md",
-    "docs\releases\v0.6.1.md",
-    "docs\releases\v0.8.0.md",
-    "docs\releases\v0.9.0.md",
-    "docs\releases\v0.9.1.md",
-    "docs\releases\v0.10.0.md",
-    "scripts\install-codex-local.ps1",
-    "scripts\install-codex-global.ps1",
-    "scripts\install-claude-global.ps1",
-    "scripts\install-dsh-global.ps1",
-    "scripts\install-agents-global.ps1",
-    "scripts\install-skill-global.ps1",
     "scripts\validate-manifests.cjs",
     "scripts\sync-version-pins.ps1",
-    "tests\package-smoke.cjs"
+    "tests\npm-cli-smoke.cjs",
+    "tests\package-smoke.cjs",
+    "templates\adapter\SKILL.template.md",
+    "templates\adapter\adapters.json"
 )
 
-foreach ($relativePath in $requiredFiles) {
+foreach ($relativePath in $repositoryRequiredFiles) {
     Assert-RequiredPath -RelativePath $relativePath -PathType Leaf
+}
+
+Assert-RequiredPath -RelativePath "scripts\package-manifest.json" -PathType Leaf
+$packageManifest = Get-Content -LiteralPath (Join-RepoPath "scripts\package-manifest.json") -Raw | ConvertFrom-Json
+Assert-True ($packageManifest.requiredFiles.Count -ge 20) "scripts/package-manifest.json must list required package files"
+foreach ($relativePath in $packageManifest.requiredFiles) {
+    Assert-RequiredPath -RelativePath ([string]$relativePath).Replace("/", "\") -PathType Leaf
 }
 
 $readmeText = Get-Content -LiteralPath (Join-RepoPath "README.md") -Raw
@@ -500,29 +456,33 @@ foreach ($marker in $requiredReadmeMarkers) {
 Assert-True ($readmeText.Contains("PowerShell 5.1")) "README.md must describe PowerShell 5.1 compatibility"
 Assert-True ($readmeText.Contains("PowerShell 7")) "README.md must describe PowerShell 7 compatibility"
 Assert-True ($readmeText.Contains("Claude Code")) "README.md must describe Claude Code compatibility"
-Assert-True ($readmeText.Contains("docs/releases/v0.1.md")) "README.md must link v0.1 release notes"
-Assert-True ($readmeText.Contains("docs/releases/v0.2.md")) "README.md must link v0.2 release notes"
-Assert-True ($readmeText.Contains("docs/releases/v0.3.md")) "README.md must link v0.3 release notes"
-Assert-True ($readmeText.Contains("docs/releases/v0.4.md")) "README.md must link v0.4 release notes"
-Assert-True ($readmeText.Contains("docs/releases/v0.5.md")) "README.md must link v0.5 release notes"
-Assert-True ($readmeText.Contains("docs/releases/v0.5.1.md")) "README.md must link v0.5.1 release notes"
-Assert-True ($readmeText.Contains("docs/releases/v0.6.md")) "README.md must link v0.6 release notes"
-Assert-True ($readmeText.Contains("docs/releases/v0.6.1.md")) "README.md must link v0.6.1 release notes"
-Assert-True ($readmeText.Contains("docs/releases/v0.7.0.md")) "README.md must link v0.7.0 release notes"
-Assert-True ($readmeText.Contains("docs/releases/v0.8.0.md")) "README.md must link v0.8.0 release notes"
-Assert-True ($readmeText.Contains("docs/releases/v0.9.0.md")) "README.md must link v0.9.0 release notes"
-Assert-True ($readmeText.Contains("docs/releases/v0.9.1.md")) "README.md must link v0.9.1 release notes"
-Assert-True ($readmeText.Contains("docs/releases/v0.10.0.md")) "README.md must link v0.10.0 release notes"
 Assert-True ($readmeText.Contains("Add-AgentLesson.ps1")) "README.md must document the local experience pack"
+Assert-True ($readmeText.Contains("docs/releases/README.md")) "README.md must link the release notes index"
+Assert-True ($readmeText.Contains("docs/releases/v0.10.1.md")) "README.md must link the latest release notes"
+Assert-True ($readmeText.Contains("docs/windows-failures.md")) "README.md must link the Windows failure table"
+Assert-True ($readmeText.Contains("docs/releasing.md")) "README.md must link the release policy"
+Assert-True ((Get-Content -LiteralPath (Join-RepoPath "README.md")).Count -le 170) "README.md should stay concise; move detail into docs/"
 $readmeZhText = Get-Content -LiteralPath (Join-RepoPath "README.zh.md") -Raw
-Assert-True ($readmeZhText.Contains("docs/releases/v0.10.0.md")) "README.zh.md must link v0.10.0 release notes"
+Assert-True ($readmeZhText.Contains("docs/releases/README.md")) "README.zh.md must link the release notes index"
+Assert-True ($readmeZhText.Contains("docs/releases/v0.10.1.md")) "README.zh.md must link the latest release notes"
+Assert-True ($readmeZhText.Contains("docs/windows-failures.md")) "README.zh.md must link the Windows failure table"
+Assert-True ($readmeZhText.Contains("docs/releasing.md")) "README.zh.md must link the release policy"
 Assert-True ($readmeZhText.Contains("Add-AgentLesson.ps1")) "README.zh.md must document the local experience pack"
+Assert-True ((Get-Content -LiteralPath (Join-RepoPath "README.zh.md")).Count -le 170) "README.zh.md should stay concise; move detail into docs/"
 Assert-True ($readmeText.Contains("docs/compatibility.md")) "README.md must link compatibility docs"
 Assert-True ($readmeText.Contains("docs/adapters.md")) "README.md must link adapter docs"
 Assert-True ($readmeText.Contains("docs/field-tests/README.md")) "README.md must link field tests"
 Assert-True ($readmeText.Contains("powershell-skills doctor")) "README.md must describe doctor UX"
 Assert-True ($readmeText.Contains("powershell-skills update")) "README.md must describe update UX"
 Assert-True ($readmeText.Contains("Invoke-AgentPowerShell.ps1")) "README.md must describe the read-only PowerShell helper"
+
+$releasesIndexText = Get-Content -LiteralPath (Join-RepoPath "docs\releases\README.md") -Raw
+$releaseNoteFiles = @(Get-ChildItem -LiteralPath (Join-RepoPath "docs\releases") -Filter "v*.md" -File | Sort-Object Name)
+Assert-True ($releaseNoteFiles.Count -ge 15) "Expected release note files under docs/releases/"
+foreach ($releaseNoteFile in $releaseNoteFiles) {
+    Assert-True ($releasesIndexText.Contains($releaseNoteFile.Name)) "docs/releases/README.md must link $($releaseNoteFile.Name)"
+}
+Assert-RequiredPath -RelativePath "docs\releases\v0.10.1.md" -PathType Leaf
 
 $licenseText = Get-Content -LiteralPath (Join-RepoPath "LICENSE") -Raw
 Assert-True ($licenseText.Contains("MIT License")) "LICENSE must use the expected MIT license text"
@@ -588,8 +548,19 @@ foreach ($adapterFile in @(
     Assert-True ($adapterText.Contains("Get-AgentExperience.ps1")) "$adapterFile must route to Get-AgentExperience.ps1"
 }
 
+$experienceCommonText = Get-Content -LiteralPath (Join-RepoPath "core\scripts\AgentExperience.Common.ps1") -Raw
+$categoryBlockMatch = [regex]::Match($experienceCommonText, '\$script:AgentExperienceCategories\s*=\s*@\((?<body>[\s\S]*?)\)')
+Assert-True $categoryBlockMatch.Success "AgentExperience.Common.ps1 must declare AgentExperienceCategories"
+$knownExperienceCategories = @([regex]::Matches($categoryBlockMatch.Groups["body"].Value, '"([a-z-]+)"') | ForEach-Object { $_.Groups[1].Value })
+Assert-True ($knownExperienceCategories.Count -ge 10) "AgentExperienceCategories must list the known failure categories"
+$classifierText = Get-Content -LiteralPath (Join-RepoPath "core\scripts\Classify-AgentFailure.ps1") -Raw
+foreach ($classifierMatch in [regex]::Matches($classifierText, 'return\s+"([a-z-]+)"')) {
+    $category = $classifierMatch.Groups[1].Value
+    Assert-True ($knownExperienceCategories -contains $category) "Classify-AgentFailure.ps1 returns a category missing from AgentExperienceCategories: $category"
+}
+
 $changelogText = Get-Content -LiteralPath (Join-RepoPath "CHANGELOG.md") -Raw
-foreach ($version in @("v0.1", "v0.2", "v0.3", "v0.4", "v0.5", "v0.6", "v0.7", "v0.8", "v0.9", "v0.9.1", "v0.10.0")) {
+foreach ($version in @("v0.1", "v0.2", "v0.3", "v0.4", "v0.5", "v0.6", "v0.7", "v0.8", "v0.9", "v0.9.1", "v0.10.0", "v0.10.1")) {
     Assert-True ($changelogText.Contains($version)) "CHANGELOG.md must document $version"
 }
 
@@ -629,6 +600,14 @@ if ($npmTestResult.ExitCode -ne 0) {
     throw "npm test failed with exit code $($npmTestResult.ExitCode).`nSTDOUT:`n$($npmTestResult.Stdout)`nSTDERR:`n$($npmTestResult.Stderr)"
 }
 Assert-True ($npmTestResult.Stdout -match "\[OK\] npm CLI smoke tests passed") "npm test exited 0 but did not report success. stdout=[$($npmTestResult.Stdout)] stderr=[$($npmTestResult.Stderr)]"
+
+$nodeCommandInfo = Get-Command -Name "node" -ErrorAction Stop
+$resolvedNode = if ($nodeCommandInfo.Source) { [string]$nodeCommandInfo.Source } else { [string]$nodeCommandInfo.Definition }
+$adapterSyncResult = Invoke-ProcessCapture -FileName $resolvedNode -Arguments @("scripts/build-adapters.cjs", "--check") -WorkingDirectory $RepoRoot
+if ($adapterSyncResult.ExitCode -ne 0) {
+    throw "Adapter template check failed with exit code $($adapterSyncResult.ExitCode).`nSTDOUT:`n$($adapterSyncResult.Stdout)`nSTDERR:`n$($adapterSyncResult.Stderr)"
+}
+Assert-True ($adapterSyncResult.Stdout -match "\[OK\] adapter templates in sync") "Adapter template check exited 0 but did not report success. stdout=[$($adapterSyncResult.Stdout)] stderr=[$($adapterSyncResult.Stderr)]"
 
 $adapterDir = Join-RepoPath "adapters\codex\powershell-command-runner"
 $skillPath = Join-Path $adapterDir "SKILL.md"

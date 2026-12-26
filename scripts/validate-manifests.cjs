@@ -49,6 +49,25 @@ if (errors.length === 0) {
     }
   }
 
+  const manifestPath = path.join(root, "scripts", "package-manifest.json");
+  let manifest = null;
+  if (!fs.existsSync(manifestPath)) {
+    check("manifest", false, "scripts/package-manifest.json is missing");
+  } else {
+    try {
+      manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+      check("manifest", Array.isArray(manifest.requiredFiles) && manifest.requiredFiles.length > 0, "package-manifest.json must list requiredFiles");
+    } catch (error) {
+      check("manifest", false, `package-manifest.json is invalid: ${error.message}`);
+    }
+  }
+  if (manifest && Array.isArray(manifest.requiredFiles)) {
+    for (const requiredFile of manifest.requiredFiles) {
+      const exists = typeof requiredFile === "string" && fs.existsSync(path.resolve(root, requiredFile));
+      check("manifest", exists, `required package file is missing: ${requiredFile}`);
+    }
+  }
+
   const adaptersDir = path.join(root, "adapters");
   const adapterNames = fs.readdirSync(adaptersDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())

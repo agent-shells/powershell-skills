@@ -9,6 +9,8 @@
 
 All adapters point to the shared `core/` catalog and scripts. Adapter files should stay thin; reusable behavior belongs in `core/`.
 
+The adapter `SKILL.md` files are generated from `templates/adapter/SKILL.template.md` plus per-adapter overrides in `templates/adapter/adapters.json`. Maintainers edit the template/config and run `npm run build:adapters`; CI runs `npm run check:adapters` so the committed copies cannot drift. Only the adapter-specific description, layout note, approval rule, invocation section, and extra stop rules differ per runtime.
+
 ## Codex
 
 The global installer copies a self-contained skill to:
@@ -60,10 +62,10 @@ When installed globally, the installer bundles `core/` inside the skill director
 The npm package also declares a `dsh.bundle` manifest, so it installs as a DSH plugin:
 
 ```powershell
-dsh plugin --profile web add @agent-shells/powershell-skills@0.10.0
+dsh plugin --profile web add @agent-shells/powershell-skills@0.10.1
 ```
 
-The version is pinned because DSH's pnpm profile skips versions published in the last 24 hours; see the README for details. The plugin imports `@deepseek-ai/dsh-skill-filesystem` through a `peerDependencies` range (`>=0.3.0-0 <0.4.0`), which the DSH host runtime provides. `powershell-skills doctor` reports a `dsh-plugin` check that lists active profiles and flags a dependency that is not registered as a profile bundle.
+The version is pinned because DSH's pnpm profile skips versions published in the last 24 hours: within a day of a release, the unversioned command and `@latest` may resolve an older release (right after v0.7.0 they resolved 0.5.1, which has no DSH bundle and only prints `installed as a plain dependency, not a profile layer`). Pinned versions install immediately; after 24 hours the unversioned command resolves the newest release. Confirm the plugin entered the profile with `dsh --profile web --dump-config | Select-String powershell-command-runner`. The plugin imports `@deepseek-ai/dsh-skill-filesystem` through a `peerDependencies` range (`>=0.3.0-0 <0.4.0`), which the DSH host runtime provides. `powershell-skills doctor` reports a `dsh-plugin` check that lists active profiles and flags a dependency that is not registered as a profile bundle.
 
 The plugin entry (`index.js`) mounts a dedicated `dsh-skill-filesystem` provider over the bundled `adapters/dsh/` directory, registering the same `powershell-command-runner` skill from the installed package. `cordis.patch.yml` inserts the plugin row into a profile composition. This is the installation contract used by community plugin indexes such as the awesome-dsh-plugin list.
 

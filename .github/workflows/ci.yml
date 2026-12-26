@@ -44,6 +44,7 @@ jobs:
         shell: pwsh
         run: |
           node scripts/validate-manifests.cjs
+          npm run check:adapters
           pwsh -NoProfile -File scripts/sync-version-pins.ps1 -Check
 
       - name: Run smoke tests

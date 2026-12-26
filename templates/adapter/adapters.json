@@ -1,0 +1,40 @@
+{
+  "adapters": {
+    "agents": {
+      "description": "Use when an AI coding agent (Pi, Oh My Pi, DeepSeek Harness, or any Agent Skills compatible runtime) is operating on Windows, PowerShell, Windows shell tasks, external CLIs, .ps1 scripts, Windows paths, encoding-sensitive output, filesystem operations, process timeouts, or command failures. Trigger even when the user did not explicitly mention PowerShell.",
+      "intro": "Use this skill before running commands in Windows or PowerShell environments.",
+      "layout_note": "This source adapter depends on the repo layout: keep `core/` at `../../../core`. The global installer rewrites these references to skill-relative `core/...` paths and bundles `core/` inside the installed skill, because Agent Skills runtimes resolve skill-relative resources against the installed skill directory.",
+      "approval_rule": "- Follow the runtime's tool approval rules; do not use this skill to bypass tool, OS, workspace, or user approval rules.",
+      "command_rule": "- `Invoke-AgentCommand.ps1` runs Application commands only. Do not use it for PowerShell cmdlets, functions, or aliases; use normal PowerShell directly for cmdlets.",
+      "invocation": "## Agent Skills Invocation\n\nThis skill follows the Agent Skills specification and is discovered by any runtime that scans the shared `~/.agents/skills` root, including Pi, Oh My Pi, Pi Desktop, and DeepSeek Harness. Runtimes may also scan project-level `.agents/skills/` directories. This global install targets `~/.agents/skills/powershell-command-runner/SKILL.md`, where the runtime may load it automatically when the description matches the current task.\n\nDo not require the human user to say \"use PowerShell\" before applying these rules. If the session is on Windows, or a command will touch PowerShell, Windows paths, process control, encoding, or filesystem behavior, apply the skill proactively.",
+      "stop_extra": ""
+    },
+    "codex": {
+      "description": "Use whenever Codex is operating on Windows, PowerShell, or Windows shell tasks and is about to run shell commands, inspect files, invoke external CLIs, write or run .ps1 scripts, handle Windows paths, process non-ASCII output, perform filesystem operations, or debug command failures. Trigger even when the user did not explicitly mention PowerShell.",
+      "intro": "Use this skill to make Windows shell execution boring and reliable.",
+      "layout_note": "This adapter depends on the repo layout: keep `core/` at `../../../core`; standalone copies of this adapter folder are unsupported unless core is preserved at that relative path.",
+      "approval_rule": "",
+      "command_rule": "- `Invoke-AgentCommand.ps1` V0.1 only runs Application commands; do not use it for PowerShell cmdlets, functions, or aliases; use an explicit command path when env PATH is overridden.",
+      "invocation": "",
+      "stop_extra": "- Do not use a helper script to bypass host permission or sandbox rules.\n- Do not commit raw private failure logs to the corpus."
+    },
+    "claude-code": {
+      "description": "Use when Claude Code is operating on Windows, PowerShell, Windows shell tasks, external CLIs, .ps1 scripts, Windows paths, encoding-sensitive output, filesystem operations, process timeouts, or command failures. Trigger even when the user did not explicitly mention PowerShell.",
+      "intro": "Use this skill before running commands in Windows or PowerShell environments.",
+      "layout_note": "This source adapter depends on the repo layout: keep `core/` at `../../../core`. The global Claude Code installer rewrites these references to `${CLAUDE_SKILL_DIR}/core` and bundles `core/` inside the installed skill.",
+      "approval_rule": "- Follow Claude Code permission prompts; do not use this skill to bypass tool, OS, workspace, or user approval rules.",
+      "command_rule": "- `Invoke-AgentCommand.ps1` runs Application commands only. Do not use it for PowerShell cmdlets, functions, or aliases; use normal PowerShell directly for cmdlets.",
+      "invocation": "## Claude Code Invocation\n\nClaude Code discovers this personal skill from `~/.claude/skills/powershell-command-runner/SKILL.md` and may load it automatically when the description matches the current task. It can also be invoked directly with `/powershell-command-runner`.\n\nDo not require the human user to say \"use PowerShell\" before applying these rules. If the session is on Windows, or a command will touch PowerShell, Windows paths, process control, encoding, or filesystem behavior, apply the skill proactively.",
+      "stop_extra": "- Do not use helper scripts to bypass Claude Code permissions, OS permissions, or workspace restrictions.\n- Do not upload, auto-record, or commit raw private failure logs."
+    },
+    "dsh": {
+      "description": "Use when DeepSeek Harness (DSH) is operating on Windows, PowerShell, Windows shell tasks, external CLIs, .ps1 scripts, Windows paths, encoding-sensitive output, filesystem operations, process timeouts, or command failures. Trigger even when the user did not explicitly mention PowerShell.",
+      "intro": "Use this skill before running commands in Windows or PowerShell environments.",
+      "layout_note": "This source adapter depends on the repo layout: keep `core/` at `../../../core`. The global DSH installer rewrites these references to skill-relative `core/...` paths and bundles `core/` inside the installed skill, because DSH resolves skill-relative resources against the installed skill directory.",
+      "approval_rule": "- Follow DSH tool approval rules; do not use this skill to bypass tool, OS, workspace, or user approval rules.",
+      "command_rule": "- `Invoke-AgentCommand.ps1` runs Application commands only. Do not use it for PowerShell cmdlets, functions, or aliases; use normal PowerShell directly for cmdlets.",
+      "invocation": "## DSH Invocation\n\nDSH discovers skills from `~/.dsh/skills` (user), `<project>/.dsh/skills` or `<project>/.agents/skills` (project), and `~/.agents/skills` (shared user root). This global install targets `~/.dsh/skills/powershell-command-runner/SKILL.md`, where DSH may load it automatically when the description matches the current task.\n\nDo not require the human user to say \"use PowerShell\" before applying these rules. If the session is on Windows, or a command will touch PowerShell, Windows paths, process control, encoding, or filesystem behavior, apply the skill proactively.",
+      "stop_extra": ""
+    }
+  }
+}
