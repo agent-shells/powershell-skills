@@ -22,12 +22,12 @@
 ### DeepSeek Harness（DSH 插件）
 
 ```powershell
-dsh plugin --profile web add @agent-shells/powershell-skills@0.8.0
+dsh plugin --profile web add @agent-shells/powershell-skills@0.9.0
 ```
 
 这里固定版本号是因为 DSH 的 pnpm profile 会跳过最近 24 小时内发布的版本：在某个版本发布后的一天内，不带版本号的命令和 `@latest` 都会解析到更旧的版本（v0.7.0 刚发布时它们解析到 0.5.1，而 0.5.1 没有 DSH bundle，只会输出 `installed as a plain dependency, not a profile layer`）。发布满 24 小时后，不带版本号的命令也会解析到最新版本。可以用 `dsh --profile web --dump-config | Select-String powershell-command-runner` 确认插件已经进入 profile，或者运行 `powershell-skills doctor`（`dsh-plugin` 检查会列出激活的 profile，并能发现“装了依赖但没有成为 bundle 层”的情况）。
 
-### npm CLI：Codex、Claude Code 与 DSH 磁盘安装器
+### npm CLI：Codex、Claude Code、DSH 与共享 agents
 
 ```powershell
 npm install -g @agent-shells/powershell-skills
@@ -41,7 +41,10 @@ powershell-skills doctor
 powershell-skills install codex
 powershell-skills install claude-code
 powershell-skills install dsh
+powershell-skills install agents
 ```
+
+`install agents` 安装到共享的 `~/.agents/skills` 根目录，适用于 Pi、Oh My Pi、Pi Desktop 以及其他 Agent Skills 运行时；`pi`、`omp`、`oh-my-pi`、`pi-desktop` 是 `agents` 的别名。
 
 显式更新：
 
@@ -52,12 +55,12 @@ powershell-skills update
 从指定 tag 或分支安装：
 
 ```powershell
-npm install -g github:agent-shells/powershell-skills#v0.8.0
+npm install -g github:agent-shells/powershell-skills#v0.9.0
 ```
 
 ## 功能特性
 
-- **适配器**：Codex（`~/.codex/skills`）、Claude Code（`~/.claude/skills`）、DeepSeek Harness（`~/.dsh/skills`）。
+- **适配器**：Codex（`~/.codex/skills`）、Claude Code（`~/.claude/skills`）、DeepSeek Harness（`~/.dsh/skills`）以及共享的 Agent Skills（`~/.agents/skills`，面向 Pi、Oh My Pi、Pi Desktop 和 DSH）。
 - **DSH 插件包**：`dsh plugin add @agent-shells/powershell-skills` 会从已安装的包注册技能。
 - **`powershell-skills` CLI**：覆盖安装、更新和 doctor 诊断流程；`doctor --env` 报告 PowerShell 版本、Console/ANSI 代码页、区域设置、PSReadLine 和执行策略。
 - **辅助脚本**（`core/scripts/`）：`Test-AgentCommand.ps1`（工具发现）、`Resolve-AgentPath.ps1`（空格/非 ASCII/`-LiteralPath`）、`Classify-AgentFailure.ps1`（失败分类）、`Invoke-AgentCommand.ps1`（受控外部应用）、`Invoke-AgentPowerShell.ps1`（白名单只读 cmdlet）、`Test-AgentScript.ps1`（生成脚本的静态预检）。
@@ -71,6 +74,7 @@ npm install -g github:agent-shells/powershell-skills#v0.8.0
 - Codex 从 `~/.codex/skills` 发现 `powershell-command-runner`。
 - Claude Code 从 `~/.claude/skills` 发现 `powershell-command-runner`。
 - DeepSeek Harness 从 `~/.dsh/skills` 发现 `powershell-command-runner`。
+- Pi、Oh My Pi、Pi Desktop 以及其他 Agent Skills 运行时从 `~/.agents/skills` 发现 `powershell-command-runner`。
 - 所有适配器都把 Windows、PowerShell、路径处理、编码、文件系统、超时和命令失败任务描述为触发场景。
 
 如果当前 agent 会话还没有刷新技能索引，请重启 agent 或新建会话。详情见 [适配器行为](docs/adapters.md)。
@@ -159,6 +163,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerSh
 - [v0.7.1](docs/releases/v0.7.1.md)：DSH 安装摩擦修复。
 - [v0.7.2](docs/releases/v0.7.2.md)：DSH 插件 doctor 检查。
 - [v0.8.0](docs/releases/v0.8.0.md)：Windows 护栏与预检（`Test-AgentScript.ps1`、`doctor --env`）。
+- [v0.9.0](docs/releases/v0.9.0.md)：共享 agents 适配器（Pi、Oh My Pi）。
 
 ## 贡献与安全
 
@@ -170,7 +175,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerSh
 
 ## 当前限制
 
-- 支持的适配器：Codex、Claude Code 和 DeepSeek Harness（DSH）。
+- 支持的适配器：Codex、Claude Code、DeepSeek Harness（DSH）以及共享 Agent Skills（Pi、Oh My Pi、Pi Desktop 等 Agent Skills 运行时）。
 - 更新需要显式执行，没有后台自动更新服务。
 - `Invoke-AgentCommand.ps1` 只运行外部应用程序。
 - `Invoke-AgentPowerShell.ps1` 是只读且基于白名单的，不是通用 PowerShell 脚本执行器。

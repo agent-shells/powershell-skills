@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## v0.9.0 - Shared Agents Adapter (Pi, Oh My Pi)
+
+Release date: 2026-12-27
+
+- Added a shared Agent Skills adapter at `adapters/agents/powershell-command-runner/` for runtimes that implement the Agent Skills specification and scan the shared `~/.agents/skills` root, including Pi, Oh My Pi, Pi Desktop, and DeepSeek Harness.
+- Added `scripts/install-agents-global.ps1` installing to `~/.agents/skills/powershell-command-runner` (`AGENTS_HOME` environment variable and `-AgentsHome` parameter override), with the same BOM-free, core-bundling, marker-based install model as the other installers.
+- Added `install agents` and `update agents` targets plus `--agents-home` to the npm CLI; `pi`, `omp`, `oh-my-pi`, and `pi-desktop` are accepted aliases for `agents`. `install all` now covers four adapters.
+- Extended `doctor` with an `agents-skill` check.
+- Extended npm CLI smoke tests and release verification with isolated agents install coverage.
+- README, README.zh.md, `docs/adapters.md`, and `docs/architecture.md` document the shared agents adapter and pin the current DSH plugin version.
+
 ## v0.8.0 - Windows Guardrails and Preflight
 
 Release date: 2026-12-21

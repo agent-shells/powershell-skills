@@ -1,10 +1,11 @@
 # Adapter Behavior
 
-`powershell-skills` currently ships three agent adapters:
+`powershell-skills` currently ships four agent adapters:
 
 - Codex: `adapters/codex/powershell-command-runner/SKILL.md`
 - Claude Code: `adapters/claude-code/powershell-command-runner/SKILL.md`
 - DeepSeek Harness (DSH): `adapters/dsh/powershell-command-runner/SKILL.md`
+- Shared Agent Skills (Pi, Oh My Pi, and other Agent Skills runtimes): `adapters/agents/powershell-command-runner/SKILL.md`
 
 All adapters point to the shared `core/` catalog and scripts. Adapter files should stay thin; reusable behavior belongs in `core/`.
 
@@ -59,7 +60,7 @@ When installed globally, the installer bundles `core/` inside the skill director
 The npm package also declares a `dsh.bundle` manifest, so it installs as a DSH plugin:
 
 ```powershell
-dsh plugin --profile web add @agent-shells/powershell-skills@0.8.0
+dsh plugin --profile web add @agent-shells/powershell-skills@0.9.0
 ```
 
 The version is pinned because DSH's pnpm profile skips versions published in the last 24 hours; see the README for details. The plugin imports `@deepseek-ai/dsh-skill-filesystem` through a `peerDependencies` range (`>=0.3.0-0 <0.4.0`), which the DSH host runtime provides. `powershell-skills doctor` reports a `dsh-plugin` check that lists active profiles and flags a dependency that is not registered as a profile bundle.
@@ -67,6 +68,18 @@ The version is pinned because DSH's pnpm profile skips versions published in the
 The plugin entry (`index.js`) mounts a dedicated `dsh-skill-filesystem` provider over the bundled `adapters/dsh/` directory, registering the same `powershell-command-runner` skill from the installed package. `cordis.patch.yml` inserts the plugin row into a profile composition. This is the installation contract used by community plugin indexes such as the awesome-dsh-plugin list.
 
 The disk installer (`powershell-skills install dsh`) remains supported and unaffected.
+
+## Shared Agent Skills (Pi, Oh My Pi, Pi Desktop)
+
+The shared agents installer copies a self-contained skill to:
+
+```text
+%USERPROFILE%\.agents\skills\powershell-command-runner
+```
+
+Pi, Oh My Pi, Pi Desktop, and other runtimes that implement the [Agent Skills specification](https://agentskills.io/specification) scan the shared `~/.agents/skills` root (DSH also scans it as its `user-agents` layer). Set `AGENTS_HOME` to install to a non-default home. `pi`, `omp`, `oh-my-pi`, and `pi-desktop` are aliases for the `agents` install target.
+
+When installed globally, the installer bundles `core/` inside the skill directory and rewrites core references to skill-relative `core/...` paths, because Agent Skills runtimes resolve skill-relative resources against the installed skill directory. The installed `SKILL.md` is written without a UTF-8 BOM so strict frontmatter parsers accept it.
 
 ## Refreshing Discovery
 

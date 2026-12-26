@@ -10,7 +10,7 @@ This project is for making AI agents more reliable on Windows and PowerShell. Co
 - New or improved tests in `core/tests/run-smoke.ps1`.
 - Small, reviewed pattern catalog updates under `core/pattern-catalog/`.
 - New sanitized failure corpus cases under `core/failure-corpus/cases/`.
-- Adapter fixes for Codex, Claude Code, or future agent surfaces.
+- Adapter fixes for Codex, Claude Code, DeepSeek Harness, shared Agent Skills runtimes, or future agent surfaces.
 - Documentation that makes install, trigger, or safety behavior clearer.
 
 ## Failure Corpus Rules

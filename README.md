@@ -22,12 +22,12 @@ General-purpose coding agents often run Windows and PowerShell less smoothly tha
 ### DeepSeek Harness (DSH plugin)
 
 ```powershell
-dsh plugin --profile web add @agent-shells/powershell-skills@0.8.0
+dsh plugin --profile web add @agent-shells/powershell-skills@0.9.0
 ```
 
 The version is pinned because DSH's pnpm profile skips versions published in the last 24 hours: within a day of a release the unversioned command and `@latest` both resolve an older release (right after v0.7.0 they resolved 0.5.1, which has no DSH bundle and only prints `installed as a plain dependency, not a profile layer`). After 24 hours the unversioned command resolves the newest release. Verify the plugin is in the profile with `dsh --profile web --dump-config | Select-String powershell-command-runner`, or run `powershell-skills doctor` (the `dsh-plugin` check reports active profiles and catches a dependency that never became a bundle layer).
 
-### npm CLI: Codex, Claude Code, and the DSH disk installer
+### npm CLI: Codex, Claude Code, DSH, and shared agents
 
 ```powershell
 npm install -g @agent-shells/powershell-skills
@@ -41,7 +41,10 @@ Install only one adapter:
 powershell-skills install codex
 powershell-skills install claude-code
 powershell-skills install dsh
+powershell-skills install agents
 ```
+
+`install agents` targets the shared `~/.agents/skills` root used by Pi, Oh My Pi, Pi Desktop, and other Agent Skills runtimes; `pi`, `omp`, `oh-my-pi`, and `pi-desktop` are accepted aliases.
 
 Update explicitly:
 
@@ -52,12 +55,12 @@ powershell-skills update
 Install from a specific tag or branch:
 
 ```powershell
-npm install -g github:agent-shells/powershell-skills#v0.8.0
+npm install -g github:agent-shells/powershell-skills#v0.9.0
 ```
 
 ## Features
 
-- **Adapters**: Codex (`~/.codex/skills`), Claude Code (`~/.claude/skills`), and DeepSeek Harness (`~/.dsh/skills`).
+- **Adapters**: Codex (`~/.codex/skills`), Claude Code (`~/.claude/skills`), DeepSeek Harness (`~/.dsh/skills`), and shared Agent Skills (`~/.agents/skills`, for Pi, Oh My Pi, Pi Desktop, and DSH).
 - **DSH plugin bundle**: `dsh plugin add @agent-shells/powershell-skills` registers the skill from the installed package.
 - **`powershell-skills` CLI**: install, update, and doctor workflows; `doctor --env` reports PowerShell versions, console/ANSI code pages, culture, PSReadLine, and execution policy.
 - **Helper scripts** in `core/scripts/`: `Test-AgentCommand.ps1` (tool discovery), `Resolve-AgentPath.ps1` (spaces, non-ASCII, `-LiteralPath`), `Classify-AgentFailure.ps1` (failure classes), `Invoke-AgentCommand.ps1` (bounded external applications), `Invoke-AgentPowerShell.ps1` (allowlisted read-only cmdlets), and `Test-AgentScript.ps1` (static preflight for generated scripts).
@@ -71,6 +74,7 @@ The adapters are written for agents, not for humans to prefix every command manu
 - Codex discovers `powershell-command-runner` from `~/.codex/skills`.
 - Claude Code discovers `powershell-command-runner` from `~/.claude/skills`.
 - DeepSeek Harness discovers `powershell-command-runner` from `~/.dsh/skills`.
+- Pi, Oh My Pi, Pi Desktop, and other Agent Skills runtimes discover `powershell-command-runner` from `~/.agents/skills`.
 - All adapters describe Windows, PowerShell, path handling, encoding, filesystem, timeout, and command-failure tasks as trigger cases.
 
 If a current agent session has not refreshed its skill index, restart the agent or start a new session. Details are in [adapter behavior](docs/adapters.md).
@@ -159,6 +163,7 @@ Expected result:
 - [v0.7.1](docs/releases/v0.7.1.md): DSH install friction fixes.
 - [v0.7.2](docs/releases/v0.7.2.md): DSH plugin doctor check.
 - [v0.8.0](docs/releases/v0.8.0.md): Windows guardrails and preflight (`Test-AgentScript.ps1`, `doctor --env`).
+- [v0.9.0](docs/releases/v0.9.0.md): shared agents adapter (Pi, Oh My Pi).
 
 ## Contributing and Security
 
@@ -170,7 +175,7 @@ This project accepts normal reviewed issues and pull requests. It does not inclu
 
 ## Current Limits
 
-- Supported adapters are Codex, Claude Code, and DeepSeek Harness (DSH).
+- Supported adapters are Codex, Claude Code, DeepSeek Harness (DSH), and shared Agent Skills (Pi, Oh My Pi, Pi Desktop, and other Agent Skills runtimes).
 - Updates are explicit; there is no background auto-update service.
 - `Invoke-AgentCommand.ps1` runs external applications only.
 - `Invoke-AgentPowerShell.ps1` is read-only and allowlist-based; it is not a general PowerShell script runner.

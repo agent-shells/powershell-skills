@@ -362,6 +362,53 @@ function Test-IsolatedDshGlobalInstall {
     }
 }
 
+function Test-IsolatedAgentsGlobalInstall {
+    $tempRepo = Join-Path ([IO.Path]::GetTempPath()) ("powershell-skills-agents-repo-" + [guid]::NewGuid().ToString("N"))
+    $tempAgentsHome = Join-Path ([IO.Path]::GetTempPath()) ("powershell-skills-agents-home-" + [guid]::NewGuid().ToString("N"))
+    $tempTarget = Join-Path $tempAgentsHome "skills\powershell-command-runner"
+
+    try {
+        New-Item -ItemType Directory -Path (Join-Path $tempRepo "scripts") -Force | Out-Null
+        New-Item -ItemType Directory -Path (Join-Path $tempRepo "adapters\agents") -Force | Out-Null
+
+        Copy-Item -LiteralPath (Join-RepoPath "scripts\install-agents-global.ps1") -Destination (Join-Path $tempRepo "scripts\install-agents-global.ps1")
+        Copy-Item -LiteralPath (Join-RepoPath "adapters\agents\powershell-command-runner") -Destination (Join-Path $tempRepo "adapters\agents\powershell-command-runner") -Recurse
+        Copy-Item -LiteralPath (Join-RepoPath "core") -Destination (Join-Path $tempRepo "core") -Recurse
+
+        $installScript = Join-Path $tempRepo "scripts\install-agents-global.ps1"
+        $firstResult = Invoke-ProcessCapture -FileName $ResolvedPowerShellExe -Arguments @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $installScript, "-AgentsHome", $tempAgentsHome) -WorkingDirectory $tempRepo
+        if ($firstResult.ExitCode -ne 0) {
+            throw "Agents global install script failed with exit code $($firstResult.ExitCode).`nSTDOUT:`n$($firstResult.Stdout)`nSTDERR:`n$($firstResult.Stderr)"
+        }
+
+        Assert-True (Test-Path -LiteralPath $tempTarget -PathType Container) "Agents global install target was not created: $tempTarget"
+        Assert-True (Test-Path -LiteralPath (Join-Path $tempTarget "SKILL.md") -PathType Leaf) "Agents global install SKILL.md is missing"
+        Assert-True (Test-Path -LiteralPath (Join-Path $tempTarget "core\execution-contract.md") -PathType Leaf) "Agents global install core contract is missing"
+        Assert-True (Test-Path -LiteralPath (Join-Path $tempTarget ".powershell-skills-install.json") -PathType Leaf) "Agents global install marker is missing"
+
+        $agentsSkillBytes = [IO.File]::ReadAllBytes((Join-Path $tempTarget "SKILL.md"))
+        $hasBom = ($agentsSkillBytes.Length -ge 3 -and $agentsSkillBytes[0] -eq 0xEF -and $agentsSkillBytes[1] -eq 0xBB -and $agentsSkillBytes[2] -eq 0xBF)
+        Assert-True (-not $hasBom) "Agents global install SKILL.md must not start with a UTF-8 BOM"
+
+        $globalSkillText = Get-Content -LiteralPath (Join-Path $tempTarget "SKILL.md") -Raw
+        Assert-True ($globalSkillText.Contains('core/execution-contract.md')) "Agents global install SKILL.md should reference bundled core through skill-relative paths"
+        Assert-True (-not $globalSkillText.Contains("../../../core")) "Agents global install SKILL.md must not keep repo-local core references"
+
+        $secondResult = Invoke-ProcessCapture -FileName $ResolvedPowerShellExe -Arguments @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $installScript, "-AgentsHome", $tempAgentsHome) -WorkingDirectory $tempRepo
+        if ($secondResult.ExitCode -ne 0) {
+            throw "Agents global install script must be idempotent for managed targets.`nSTDOUT:`n$($secondResult.Stdout)`nSTDERR:`n$($secondResult.Stderr)"
+        }
+    }
+    finally {
+        if (Test-Path -LiteralPath $tempAgentsHome) {
+            Remove-Item -LiteralPath $tempAgentsHome -Recurse -Force
+        }
+        if (Test-Path -LiteralPath $tempRepo) {
+            Remove-Item -LiteralPath $tempRepo -Recurse -Force
+        }
+    }
+}
+
 $requiredFiles = @(
     ".github\workflows\ci.yml",
     "CHANGELOG.md",
@@ -387,6 +434,7 @@ $requiredFiles = @(
     "adapters\codex\powershell-command-runner\agents\openai.yaml",
     "adapters\claude-code\powershell-command-runner\SKILL.md",
     "adapters\dsh\powershell-command-runner\SKILL.md",
+    "adapters\agents\powershell-command-runner\SKILL.md",
     "docs\field-tests\README.md",
     "docs\field-tests\2026-07-02-v0.3-claude-code-windows-path.md",
     "docs\field-tests\2026-07-02-v0.3-codex-install-check.md",
@@ -405,10 +453,12 @@ $requiredFiles = @(
     "docs\releases\v0.6.md",
     "docs\releases\v0.6.1.md",
     "docs\releases\v0.8.0.md",
+    "docs\releases\v0.9.0.md",
     "scripts\install-codex-local.ps1",
     "scripts\install-codex-global.ps1",
     "scripts\install-claude-global.ps1",
-    "scripts\install-dsh-global.ps1"
+    "scripts\install-dsh-global.ps1",
+    "scripts\install-agents-global.ps1"
 )
 
 foreach ($relativePath in $requiredFiles) {
@@ -444,6 +494,7 @@ Assert-True ($readmeText.Contains("docs/releases/v0.6.md")) "README.md must link
 Assert-True ($readmeText.Contains("docs/releases/v0.6.1.md")) "README.md must link v0.6.1 release notes"
 Assert-True ($readmeText.Contains("docs/releases/v0.7.0.md")) "README.md must link v0.7.0 release notes"
 Assert-True ($readmeText.Contains("docs/releases/v0.8.0.md")) "README.md must link v0.8.0 release notes"
+Assert-True ($readmeText.Contains("docs/releases/v0.9.0.md")) "README.md must link v0.9.0 release notes"
 Assert-True ($readmeText.Contains("docs/compatibility.md")) "README.md must link compatibility docs"
 Assert-True ($readmeText.Contains("docs/adapters.md")) "README.md must link adapter docs"
 Assert-True ($readmeText.Contains("docs/field-tests/README.md")) "README.md must link field tests"
@@ -473,7 +524,7 @@ Assert-True ($cliText.Contains("powershell-skills doctor")) "CLI must include do
 Assert-True ($cliText.Contains("powershell-skills update")) "CLI must include update usage"
 
 $changelogText = Get-Content -LiteralPath (Join-RepoPath "CHANGELOG.md") -Raw
-foreach ($version in @("v0.1", "v0.2", "v0.3", "v0.4", "v0.5", "v0.6", "v0.7", "v0.8")) {
+foreach ($version in @("v0.1", "v0.2", "v0.3", "v0.4", "v0.5", "v0.6", "v0.7", "v0.8", "v0.9")) {
     Assert-True ($changelogText.Contains($version)) "CHANGELOG.md must document $version"
 }
 
@@ -585,10 +636,33 @@ foreach ($match in $dshRelativeReferenceMatches) {
     Assert-True (Test-Path -LiteralPath $resolvedReference) "DSH adapter relative reference does not resolve: $($match.Value)"
 }
 
+$agentsAdapterDir = Join-RepoPath "adapters\agents\powershell-command-runner"
+$agentsSkillPath = Join-Path $agentsAdapterDir "SKILL.md"
+$agentsSkillText = Get-Content -LiteralPath $agentsSkillPath -Raw
+$agentsFrontMatterMatch = [regex]::Match($agentsSkillText, "\A---\r?\n(?<frontmatter>[\s\S]*?)\r?\n---(?:\r?\n|\z)")
+Assert-True $agentsFrontMatterMatch.Success "Agents adapter SKILL.md must begin with front matter delimited by ---"
+$agentsFrontMatter = $agentsFrontMatterMatch.Groups["frontmatter"].Value
+Assert-True ($agentsFrontMatter -match "(?m)^name:\s*powershell-command-runner\s*$") "Agents adapter SKILL.md front matter is missing expected skill name"
+Assert-True ($agentsFrontMatter -match "(?m)^description:\s*\S") "Agents adapter SKILL.md front matter is missing description metadata"
+Assert-True ($agentsSkillText.Contains("../../../core")) "Agents adapter SKILL.md is missing core relative references"
+Assert-True ($agentsSkillText.Contains("Agent Skills")) "Agents adapter SKILL.md must describe Agent Skills invocation"
+
+$agentsAdapterCorePath = (Resolve-Path -LiteralPath (Join-Path $agentsAdapterDir "..\..\..\core")).ProviderPath
+Assert-True ($agentsAdapterCorePath -eq $expectedCorePath) "Agents adapter ../../../core does not resolve to repo core"
+
+$agentsRelativeReferenceMatches = [regex]::Matches($agentsSkillText, "\.\./\.\./\.\./core/[A-Za-z0-9._/\-]+")
+Assert-True ($agentsRelativeReferenceMatches.Count -gt 0) "No agents adapter core relative references found"
+foreach ($match in $agentsRelativeReferenceMatches) {
+    $relativeReference = $match.Value.Replace("/", "\")
+    $resolvedReference = Join-Path $agentsAdapterDir $relativeReference
+    Assert-True (Test-Path -LiteralPath $resolvedReference) "Agents adapter relative reference does not resolve: $($match.Value)"
+}
+
 Test-IsolatedInstall
 Test-IsolatedGlobalInstall
 Test-IsolatedClaudeGlobalInstall
 Test-IsolatedDshGlobalInstall
+Test-IsolatedAgentsGlobalInstall
 
 $localSkillPath = Join-RepoPath ".agents\skills\powershell-command-runner"
 if (Test-Path -LiteralPath $localSkillPath) {
