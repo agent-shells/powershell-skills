@@ -1,6 +1,6 @@
 {
   "name": "@agent-shells/powershell-skills",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "PowerShell skills and guardrails for reliable Windows command execution by AI agents.",
   "license": "MIT",
   "type": "module",
@@ -20,7 +20,9 @@
     "docs/field-tests/",
     "docs/helpers.md",
     "docs/releases/",
+    "docs/releasing.md",
     "docs/security-model.md",
+    "docs/windows-failures.md",
     "scripts/",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
@@ -33,7 +35,9 @@
     "test": "npm run test:npm",
     "test:npm": "node tests/npm-cli-smoke.cjs",
     "test:package": "node tests/package-smoke.cjs",
-    "validate:manifests": "node scripts/validate-manifests.cjs"
+    "validate:manifests": "node scripts/validate-manifests.cjs",
+    "build:adapters": "node scripts/build-adapters.cjs",
+    "check:adapters": "node scripts/build-adapters.cjs --check"
   },
   "repository": {
     "type": "git",

@@ -36,27 +36,29 @@ Preferred format:
 
 ## Development
 
-Run smoke tests:
+Run the local gates:
 
 ```powershell
+npm test
+npm run validate:manifests
+npm run check:adapters
+npm run test:package
+npm run build:adapters
 powershell -NoProfile -ExecutionPolicy Bypass -File .\core\tests\run-smoke.ps1
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\core\tests\run-smoke.ps1 -PowerShellExe pwsh
-```
-
-Run release verification:
-
-```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerShellExe pwsh
 ```
 
+The four adapter `SKILL.md` files are generated from `templates/adapter/SKILL.template.md` and `templates/adapter/adapters.json`. Edit the template/config, run `npm run build:adapters`, and commit both the template change and the regenerated adapters. `npm run check:adapters` fails CI when they drift.
+
 ## Releasing
 
-Maintainers publish through npm trusted publishing (OIDC); no npm token is stored for releases:
+Release cadence and the full checklist live in [docs/releasing.md](docs/releasing.md). In short: PRs merge continuously, releases are batched per milestone, at most one `latest` publish per 24 hours, and patch releases are reserved for regressions. Maintainers publish through npm trusted publishing (OIDC); no npm token is stored for releases:
 
-1. Bump the version in `package.json`, add a `CHANGELOG.md` entry, and run `scripts/sync-version-pins.ps1` to update the pinned DSH install version and GitHub tag pins in `README.md`, `README.zh.md`, and `docs/adapters.md`.
-2. Add `docs/releases/v<version>.md` with the release notes (optional; without it the GitHub Release falls back to generated notes).
-3. Run the local gates: `npm test`, `npm run validate:manifests`, `npm run test:package`, `pwsh scripts/sync-version-pins.ps1 -Check`, and `scripts/verify-v0.1.ps1` (Windows PowerShell 5.1 and PowerShell 7).
+1. Bump the version in `package.json`, add a `CHANGELOG.md` entry, add `docs/releases/v<version>.md`, and update `docs/releases/README.md`.
+2. Run `scripts/sync-version-pins.ps1` to update the pinned DSH install version and GitHub tag pins in `README.md`, `README.zh.md`, and `docs/adapters.md`.
+3. Run the local gates above plus `npm run check:adapters` and `pwsh scripts/sync-version-pins.ps1 -Check`.
 4. Merge to `main`.
 5. Run the `Release` workflow manually (`workflow_dispatch`) on `main`.
 

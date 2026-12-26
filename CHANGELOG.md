@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here.
 
+## v0.10.1 - Polish: Slim README, Template Adapters, Shared Runner Library
+
+Release date: 2026-12-27
+
+- Slimmed `README.md` and `README.zh.md` from 222 to about 134 lines each: installation details moved to `docs/adapters.md`, the full nine-row failure table moved to the new `docs/windows-failures.md`, the per-version release note list moved to the new `docs/releases/README.md` index, and Verification/Commands were condensed. `verify-v0.1.ps1` guards the concise structure and checks every release note is linked from the index.
+- Adapter `SKILL.md` files are now generated from one template (`templates/adapter/SKILL.template.md`) plus per-adapter overrides (`templates/adapter/adapters.json`) by `scripts/build-adapters.cjs`; `npm run check:adapters` runs in CI and release verification so the four committed copies cannot drift. Generated output matches the previous hand-written files (trailing newline normalized).
+- Extracted nine shared runner helpers (`Set-AgentUtf8Output`, `Test-KnownParameterName`, `Write-JsonResult`, `New-BaseResult`, `Write-ErrorResult`, `Get-CurrentPowerShellHostPath`, `Classify-Text`, `Get-SpecProperty`, `Test-SpecProperty`) into `core/scripts/AgentRunner.Common.ps1`, dot-sourced by `Invoke-AgentCommand.ps1` (782 to 651 lines) and `Invoke-AgentPowerShell.ps1` (442 to 308 lines). The experience-event hook in `Write-JsonResult` now lives in one place.
+- `bin/powershell-skills.cjs` now drives per-target behavior from a single `TARGETS` configuration table and calls `scripts/install-skill-global.ps1 -Target <target> [-TargetHome <home>]` directly; the per-target `install-*-global.ps1` scripts remain as thin wrappers for direct invocation.
+- Added `scripts/package-manifest.json` as the single source of required package files, consumed by `powershell-skills doctor`, `scripts/validate-manifests.cjs`, `tests/package-smoke.cjs`, and release verification.
+- Added `docs/releasing.md` with the release cadence and checklist: PRs merge continuously, releases are batched per milestone, at most one `latest` publish per 24 hours, patch releases only for regressions; `CONTRIBUTING.md` links to it.
+- Release verification now also checks adapter template sync and that every category returned by `Classify-AgentFailure.ps1` exists in `AgentExperienceCategories`.
+- `package.json` ships `docs/releasing.md` and `docs/windows-failures.md`; new npm scripts `build:adapters` and `check:adapters`.
+- This is the final polish release of the 0.10 line; the next feature batch should be released as a batched minor version after the cadence soak.
+
 ## v0.10.0 - Local Agent-Maintained Experience Pack
 
 Release date: 2026-12-27

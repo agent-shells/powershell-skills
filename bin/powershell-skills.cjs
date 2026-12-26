@@ -10,6 +10,56 @@ const packageRoot = path.resolve(__dirname, "..");
 const pkg = require(path.join(packageRoot, "package.json"));
 const packageName = pkg.name;
 
+const TARGET_ORDER = ["codex", "claude-code", "dsh", "agents"];
+const TARGETS = {
+  codex: {
+    cliFlag: "--codex-home",
+    optionKey: "codexHome",
+    envVar: "CODEX_HOME",
+    defaultDir: ".codex",
+    checkId: "codex-skill",
+    installedMessage: "Codex global skill is installed.",
+    missingMessage: "Codex global skill is not installed."
+  },
+  "claude-code": {
+    cliFlag: "--claude-home",
+    optionKey: "claudeHome",
+    envVar: "CLAUDE_HOME",
+    defaultDir: ".claude",
+    checkId: "claude-code-skill",
+    installedMessage: "Claude Code global skill is installed.",
+    missingMessage: "Claude Code global skill is not installed."
+  },
+  dsh: {
+    cliFlag: "--dsh-home",
+    optionKey: "dshHome",
+    envVar: "DSH_HOME",
+    defaultDir: ".dsh",
+    checkId: "dsh-skill",
+    installedMessage: "DeepSeek Harness global skill is installed.",
+    missingMessage: "DeepSeek Harness global skill is not installed."
+  },
+  agents: {
+    cliFlag: "--agents-home",
+    optionKey: "agentsHome",
+    envVar: "AGENTS_HOME",
+    defaultDir: ".agents",
+    checkId: "agents-skill",
+    installedMessage: "Shared agents skill is installed (Pi, Oh My Pi, DeepSeek Harness).",
+    missingMessage: "Shared agents skill is not installed."
+  }
+};
+const TARGET_ALIASES = {
+  claude: "claude-code",
+  "deepseek-harness": "dsh",
+  pi: "agents",
+  omp: "agents",
+  "oh-my-pi": "agents",
+  "pi-desktop": "agents"
+};
+const INSTALLER_SCRIPT = path.join(packageRoot, "scripts", "install-skill-global.ps1");
+const PACKAGE_MANIFEST = path.join(packageRoot, "scripts", "package-manifest.json");
+
 function usage() {
   return [
     "Usage:",
@@ -36,16 +86,13 @@ function usage() {
 function normalizeTarget(target) {
   if (!target) return "all";
   const value = String(target).trim().toLowerCase();
-  if (value === "claude") return "claude-code";
-  if (value === "deepseek-harness") return "dsh";
-  if (value === "pi" || value === "omp" || value === "oh-my-pi" || value === "pi-desktop") return "agents";
-  return value;
+  return TARGET_ALIASES[value] || value;
 }
 
 function targetList(target) {
   const normalized = normalizeTarget(target);
-  if (normalized === "all") return ["codex", "claude-code", "dsh", "agents"];
-  if (normalized === "codex" || normalized === "claude-code" || normalized === "dsh" || normalized === "agents") return [normalized];
+  if (normalized === "all") return [...TARGET_ORDER];
+  if (Object.prototype.hasOwnProperty.call(TARGETS, normalized)) return [normalized];
   throw new Error(`Unsupported target: ${target}`);
 }
 
@@ -56,17 +103,21 @@ function parseArgs(argv) {
     dryRun: false,
     force: false,
     skipInstall: false,
-    codexHome: null,
-    claudeHome: null,
-    dshHome: null,
-    agentsHome: null,
     powershell: null
   };
+  for (const target of Object.values(TARGETS)) {
+    options[target.optionKey] = null;
+  }
   const positionals = [];
 
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i];
-    if (token === "--json") {
+    const homeTarget = Object.values(TARGETS).find((target) => target.cliFlag === token);
+    if (homeTarget) {
+      i++;
+      if (i >= argv.length) throw new Error(`${token} requires a value`);
+      options[homeTarget.optionKey] = argv[i];
+    } else if (token === "--json") {
       options.json = true;
     } else if (token === "--env") {
       options.env = true;
@@ -76,22 +127,6 @@ function parseArgs(argv) {
       options.force = true;
     } else if (token === "--skip-install") {
       options.skipInstall = true;
-    } else if (token === "--codex-home") {
-      i++;
-      if (i >= argv.length) throw new Error("--codex-home requires a value");
-      options.codexHome = argv[i];
-    } else if (token === "--claude-home") {
-      i++;
-      if (i >= argv.length) throw new Error("--claude-home requires a value");
-      options.claudeHome = argv[i];
-    } else if (token === "--dsh-home") {
-      i++;
-      if (i >= argv.length) throw new Error("--dsh-home requires a value");
-      options.dshHome = argv[i];
-    } else if (token === "--agents-home") {
-      i++;
-      if (i >= argv.length) throw new Error("--agents-home requires a value");
-      options.agentsHome = argv[i];
     } else if (token === "--powershell") {
       i++;
       if (i >= argv.length) throw new Error("--powershell requires a value");
@@ -121,24 +156,12 @@ function fail(message, options, exitCode = 1) {
   process.exit(exitCode);
 }
 
-function defaultCodexHome() {
-  if (process.env.CODEX_HOME) return path.resolve(process.env.CODEX_HOME);
-  return path.join(os.homedir(), ".codex");
-}
-
-function defaultClaudeHome() {
-  if (process.env.CLAUDE_HOME) return path.resolve(process.env.CLAUDE_HOME);
-  return path.join(os.homedir(), ".claude");
-}
-
-function defaultDshHome() {
-  if (process.env.DSH_HOME) return path.resolve(process.env.DSH_HOME);
-  return path.join(os.homedir(), ".dsh");
-}
-
-function defaultAgentsHome() {
-  if (process.env.AGENTS_HOME) return path.resolve(process.env.AGENTS_HOME);
-  return path.join(os.homedir(), ".agents");
+function resolveHome(targetName, options) {
+  const target = TARGETS[targetName];
+  const override = options[target.optionKey];
+  if (override) return path.resolve(override);
+  if (process.env[target.envVar]) return path.resolve(process.env[target.envVar]);
+  return path.join(os.homedir(), target.defaultDir);
 }
 
 function readJsonIfExists(filePath) {
@@ -147,6 +170,12 @@ function readJsonIfExists(filePath) {
   } catch {
     return null;
   }
+}
+
+function loadRequiredFiles() {
+  const manifest = readJsonIfExists(PACKAGE_MANIFEST);
+  if (!manifest || !Array.isArray(manifest.requiredFiles)) return null;
+  return manifest.requiredFiles;
 }
 
 function findDshPluginProfiles(dshHome) {
@@ -236,57 +265,16 @@ function extractJson(text) {
   }
 }
 
-function scriptForTarget(target) {
-  if (target === "codex") {
-    return {
-      script: path.join(packageRoot, "scripts", "install-codex-global.ps1"),
-      homeFlag: "-CodexHome",
-      homeValue: null
-    };
-  }
-  if (target === "claude-code") {
-    return {
-      script: path.join(packageRoot, "scripts", "install-claude-global.ps1"),
-      homeFlag: "-ClaudeHome",
-      homeValue: null
-    };
-  }
-  if (target === "dsh") {
-    return {
-      script: path.join(packageRoot, "scripts", "install-dsh-global.ps1"),
-      homeFlag: "-DshHome",
-      homeValue: null
-    };
-  }
-  if (target === "agents") {
-    return {
-      script: path.join(packageRoot, "scripts", "install-agents-global.ps1"),
-      homeFlag: "-AgentsHome",
-      homeValue: null
-    };
-  }
-  throw new Error(`Unsupported target: ${target}`);
-}
-
 function installOne(target, options) {
-  const dispatch = scriptForTarget(target);
-  if (!fs.existsSync(dispatch.script)) {
-    throw new Error(`Missing installer script: ${dispatch.script}`);
+  if (!fs.existsSync(INSTALLER_SCRIPT)) {
+    throw new Error(`Missing installer script: ${INSTALLER_SCRIPT}`);
   }
 
   const ps = options.powershell || defaultPowerShell();
-  const psArgs = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", dispatch.script];
-  if (target === "codex" && options.codexHome) {
-    psArgs.push(dispatch.homeFlag, options.codexHome);
-  }
-  if (target === "claude-code" && options.claudeHome) {
-    psArgs.push(dispatch.homeFlag, options.claudeHome);
-  }
-  if (target === "dsh" && options.dshHome) {
-    psArgs.push(dispatch.homeFlag, options.dshHome);
-  }
-  if (target === "agents" && options.agentsHome) {
-    psArgs.push(dispatch.homeFlag, options.agentsHome);
+  const psArgs = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", INSTALLER_SCRIPT, "-Target", target];
+  const homeOverride = options[TARGETS[target].optionKey];
+  if (homeOverride) {
+    psArgs.push("-TargetHome", homeOverride);
   }
   if (options.force) {
     psArgs.push("-Force");
@@ -380,25 +368,16 @@ function probePowerShellEnvironment(executable, cwd) {
 
 function commandDoctor(options) {
   const checks = [];
-  const requiredFiles = [
-    "README.md",
-    "LICENSE",
-    "scripts/install-codex-global.ps1",
-    "scripts/install-claude-global.ps1",
-    "scripts/install-dsh-global.ps1",
-    "scripts/install-agents-global.ps1",
-    "core/tests/run-smoke.ps1",
-    "adapters/codex/powershell-command-runner/SKILL.md",
-    "adapters/claude-code/powershell-command-runner/SKILL.md",
-    "adapters/dsh/powershell-command-runner/SKILL.md",
-    "adapters/agents/powershell-command-runner/SKILL.md"
-  ];
-
-  const missingFiles = requiredFiles.filter((relativePath) => !fs.existsSync(path.join(packageRoot, relativePath)));
-  if (missingFiles.length === 0) {
-    addCheck(checks, "package-files", "ok", "Required package files are present.");
+  const requiredFiles = loadRequiredFiles();
+  if (!requiredFiles) {
+    addCheck(checks, "package-files", "error", "Required package file manifest is missing or invalid.", { missing: ["scripts/package-manifest.json"] });
   } else {
-    addCheck(checks, "package-files", "error", "Required package files are missing.", { missing: missingFiles });
+    const missingFiles = requiredFiles.filter((relativePath) => !fs.existsSync(path.join(packageRoot, relativePath)));
+    if (missingFiles.length === 0) {
+      addCheck(checks, "package-files", "ok", "Required package files are present.");
+    } else {
+      addCheck(checks, "package-files", "error", "Required package files are missing.", { missing: missingFiles });
+    }
   }
 
   addCheck(checks, "node", "ok", `Node ${process.version} is running.`);
@@ -425,46 +404,32 @@ function commandDoctor(options) {
     addCheck(checks, "pwsh", "ok", `pwsh ${pwshResult.stdout.trim()} is available.`);
   }
 
-  const codexHome = options.codexHome ? path.resolve(options.codexHome) : defaultCodexHome();
-  const codexSkill = path.join(codexHome, "skills", "powershell-command-runner", "SKILL.md");
-  if (fs.existsSync(codexSkill)) {
-    addCheck(checks, "codex-skill", "ok", "Codex global skill is installed.", { path: codexSkill });
-  } else {
-    addCheck(checks, "codex-skill", "warn", "Codex global skill is not installed.", { path: codexSkill });
-  }
+  for (const targetName of TARGET_ORDER) {
+    const target = TARGETS[targetName];
+    const home = resolveHome(targetName, options);
+    const skillPath = path.join(home, "skills", "powershell-command-runner", "SKILL.md");
 
-  const claudeHome = options.claudeHome ? path.resolve(options.claudeHome) : defaultClaudeHome();
-  const claudeSkill = path.join(claudeHome, "skills", "powershell-command-runner", "SKILL.md");
-  if (fs.existsSync(claudeSkill)) {
-    addCheck(checks, "claude-code-skill", "ok", "Claude Code global skill is installed.", { path: claudeSkill });
-  } else {
-    addCheck(checks, "claude-code-skill", "warn", "Claude Code global skill is not installed.", { path: claudeSkill });
-  }
+    if (targetName === "dsh") {
+      const dshPluginProfiles = findDshPluginProfiles(home);
+      const activeDshProfiles = dshPluginProfiles.filter((profile) => profile.bundled);
+      const inactiveDshProfiles = dshPluginProfiles.filter((profile) => !profile.bundled);
+      const describeProfiles = (profiles) => profiles.map((profile) => `${profile.profile}${profile.installed ? ` (${profile.installed})` : ""}`).join(", ");
+      if (fs.existsSync(skillPath)) {
+        addCheck(checks, target.checkId, "ok", target.installedMessage, { path: skillPath });
+      } else if (dshPluginProfiles.length === 0) {
+        addCheck(checks, target.checkId, "warn", target.missingMessage, { path: skillPath });
+      }
+      if (activeDshProfiles.length > 0) {
+        const suffix = inactiveDshProfiles.length > 0 ? ` Inactive plugin dependency in: ${describeProfiles(inactiveDshProfiles)}.` : "";
+        addCheck(checks, "dsh-plugin", "ok", `DeepSeek Harness plugin is active in profile(s): ${describeProfiles(activeDshProfiles)}.${suffix}`, { profiles: dshPluginProfiles });
+      } else if (inactiveDshProfiles.length > 0) {
+        addCheck(checks, "dsh-plugin", "warn", `DeepSeek Harness plugin dependency is present but not registered as a profile bundle in: ${describeProfiles(inactiveDshProfiles)}. Reinstall with a versioned package name, e.g. dsh plugin --profile <name> add ${packageName}@${pkg.version}.`, { profiles: dshPluginProfiles });
+      }
+      continue;
+    }
 
-  const dshHome = options.dshHome ? path.resolve(options.dshHome) : defaultDshHome();
-  const dshSkill = path.join(dshHome, "skills", "powershell-command-runner", "SKILL.md");
-  const dshPluginProfiles = findDshPluginProfiles(dshHome);
-  const activeDshProfiles = dshPluginProfiles.filter((profile) => profile.bundled);
-  const inactiveDshProfiles = dshPluginProfiles.filter((profile) => !profile.bundled);
-  const describeProfiles = (profiles) => profiles.map((profile) => `${profile.profile}${profile.installed ? ` (${profile.installed})` : ""}`).join(", ");
-  if (fs.existsSync(dshSkill)) {
-    addCheck(checks, "dsh-skill", "ok", "DeepSeek Harness global skill is installed.", { path: dshSkill });
-  } else if (dshPluginProfiles.length === 0) {
-    addCheck(checks, "dsh-skill", "warn", "DeepSeek Harness global skill is not installed.", { path: dshSkill });
-  }
-  if (activeDshProfiles.length > 0) {
-    const suffix = inactiveDshProfiles.length > 0 ? ` Inactive plugin dependency in: ${describeProfiles(inactiveDshProfiles)}.` : "";
-    addCheck(checks, "dsh-plugin", "ok", `DeepSeek Harness plugin is active in profile(s): ${describeProfiles(activeDshProfiles)}.${suffix}`, { profiles: dshPluginProfiles });
-  } else if (inactiveDshProfiles.length > 0) {
-    addCheck(checks, "dsh-plugin", "warn", `DeepSeek Harness plugin dependency is present but not registered as a profile bundle in: ${describeProfiles(inactiveDshProfiles)}. Reinstall with a versioned package name, e.g. dsh plugin --profile <name> add ${packageName}@${pkg.version}.`, { profiles: dshPluginProfiles });
-  }
-
-  const agentsHome = options.agentsHome ? path.resolve(options.agentsHome) : defaultAgentsHome();
-  const agentsSkill = path.join(agentsHome, "skills", "powershell-command-runner", "SKILL.md");
-  if (fs.existsSync(agentsSkill)) {
-    addCheck(checks, "agents-skill", "ok", "Shared agents skill is installed (Pi, Oh My Pi, DeepSeek Harness).", { path: agentsSkill });
-  } else {
-    addCheck(checks, "agents-skill", "warn", "Shared agents skill is not installed.", { path: agentsSkill });
+    const installed = fs.existsSync(skillPath);
+    addCheck(checks, target.checkId, installed ? "ok" : "warn", installed ? target.installedMessage : target.missingMessage, { path: skillPath });
   }
 
   const hasError = checks.some((check) => check.status === "error");
@@ -518,10 +483,10 @@ function commandUpdate(positionals, options) {
   const npmCommandDisplay = ["npm", "install", "-g", `${packageName}@latest`];
   const installCommandDisplay = ["powershell-skills", "install", normalizedTarget];
 
-  if (options.codexHome) installCommandDisplay.push("--codex-home", options.codexHome);
-  if (options.claudeHome) installCommandDisplay.push("--claude-home", options.claudeHome);
-  if (options.dshHome) installCommandDisplay.push("--dsh-home", options.dshHome);
-  if (options.agentsHome) installCommandDisplay.push("--agents-home", options.agentsHome);
+  for (const targetName of TARGET_ORDER) {
+    const target = TARGETS[targetName];
+    if (options[target.optionKey]) installCommandDisplay.push(target.cliFlag, options[target.optionKey]);
+  }
   if (options.force) installCommandDisplay.push("--force");
 
   if (options.dryRun) {
@@ -552,10 +517,10 @@ function commandUpdate(positionals, options) {
   }
 
   const installArgs = ["install", normalizedTarget];
-  if (options.codexHome) installArgs.push("--codex-home", options.codexHome);
-  if (options.claudeHome) installArgs.push("--claude-home", options.claudeHome);
-  if (options.dshHome) installArgs.push("--dsh-home", options.dshHome);
-  if (options.agentsHome) installArgs.push("--agents-home", options.agentsHome);
+  for (const targetName of TARGET_ORDER) {
+    const target = TARGETS[targetName];
+    if (options[target.optionKey]) installArgs.push(target.cliFlag, options[target.optionKey]);
+  }
   if (options.force) installArgs.push("--force");
   if (options.json) installArgs.push("--json");
 
