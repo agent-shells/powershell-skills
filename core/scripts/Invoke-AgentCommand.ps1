@@ -2,6 +2,12 @@ $ErrorActionPreference = "Stop"
 $ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $SpecPath = $null
 
+try {
+    $experienceCommon = Join-Path $ScriptRoot "AgentExperience.Common.ps1"
+    if (Test-Path -LiteralPath $experienceCommon -PathType Leaf) { . $experienceCommon }
+}
+catch {}
+
 function Set-AgentUtf8Output {
     try {
         $utf8NoBom = New-Object System.Text.UTF8Encoding -ArgumentList $false
@@ -39,6 +45,12 @@ for ($i = 0; $i -lt $args.Count; $i++) {
 function Write-JsonResult {
     param($Value, [int]$ExitCode)
 
+    try {
+        if ($null -ne $Value -and $Value.status -eq "error") {
+            Add-AgentExperienceEvent -Helper "Invoke-AgentCommand" -Classification ([string]$Value.classification) -ExitCode ([int]$Value.exit_code) -TimedOut ([bool]$Value.timed_out) -Risk ([string]$Value.risk)
+        }
+    }
+    catch {}
     $Value | ConvertTo-Json -Depth 12 -Compress
     exit $ExitCode
 }

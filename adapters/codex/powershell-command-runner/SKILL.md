@@ -48,6 +48,16 @@ Classify command risk:
 - Repeated failure: `../../../core/pattern-catalog/failure-retry.md`
 - PowerShell variables and error actions: `../../../core/pattern-catalog/powershell-variables.md`
 
+## Local Experience (Agent-Maintained)
+
+Keep a private local experience store; nothing leaves this machine. It lives at `~/.powershell-skills/experience/` (`POWERSHELL_SKILLS_HOME` overrides the root; `POWERSHELL_SKILLS_EXPERIENCE=off` disables recording). Maintain it yourself:
+
+- Before retrying a failure: run `../../../core/scripts/Get-AgentExperience.ps1 -Category <classification>` for compact summaries (never dump the whole store).
+- After fixing a failure: run `../../../core/scripts/Add-AgentLesson.ps1 -Category <classification> -Symptom "<short symptom>" -SafePattern "<safe command shape>"` to record the lesson.
+- Helper failures from `Invoke-AgentCommand.ps1` and `Invoke-AgentPowerShell.ps1` are appended automatically as anonymous events; a model-recorded lesson becomes confirmed after two matching observed failures.
+- Periodically, or when the store has grown: run `../../../core/scripts/Get-AgentExperienceReport.ps1` for a local review, then `../../../core/scripts/Optimize-AgentExperience.ps1` to preview compaction and `-Apply` to write it.
+- Sharing is the only human step: offer `../../../core/scripts/Export-AgentExperience.ps1 -Id <id>` to draft a sanitized failure-corpus entry; the human reviews and submits it.
+
 ## Stop Rules
 
 - Do not repeat the same failed command shape.

@@ -63,6 +63,8 @@ function Write-JsonSpec {
 }
 
 $workspace = New-TestWorkspace
+$previousExperienceHome = $env:POWERSHELL_SKILLS_HOME
+$env:POWERSHELL_SKILLS_HOME = Join-Path $workspace "experience-home"
 try {
     $spacePath = Join-Path $workspace "space path"
     $unicodeName = "unicode-" + [char]0x4E2D + [char]0x6587
@@ -471,9 +473,102 @@ try {
     Assert-Equal $pathOverrideResult.Data.classification "tool-discovery" "Expected tool-discovery for PATH override command discovery"
     Assert-True ($pathOverrideResult.Data.stderr -match "PATH") "Expected PATH override rejection reason"
 
+    # --- Agent Experience store (local-only, agent-maintained) ---
+    $expHome = $env:POWERSHELL_SKILLS_HOME
+    $expDir = Join-Path $expHome "experience"
+    $eventsPath = Join-Path $expDir "events.jsonl"
+    $lessonsPath = Join-Path $expDir "lessons.jsonl"
+
+    $expLesson = Invoke-ScriptJson "Add-AgentLesson.ps1" @("-Category", "path-handling", "-Symptom", "Spaced path split", "-SafePattern", "Use -LiteralPath for exact paths", "-PatternRef", "core/pattern-catalog/path-handling.md")
+    Assert-True ($expLesson.ExitCode -eq 0) "Add-AgentLesson should exit 0"
+    Assert-Equal $expLesson.Data.status "success" "Add-AgentLesson should succeed"
+    Assert-Equal $expLesson.Data.hits 1 "New lesson should have one report"
+    Assert-Equal $expLesson.Data.state "proposed" "New lesson should start proposed"
+
+    $expLessonAgain = Invoke-ScriptJson "Add-AgentLesson.ps1" @("-Category", "path-handling", "-Symptom", "Spaced path split", "-SafePattern", "Use -LiteralPath for exact paths")
+    Assert-Equal $expLessonAgain.Data.id $expLesson.Data.id "Same safe pattern should reuse the lesson id"
+    Assert-Equal $expLessonAgain.Data.hits 2 "Repeated report should increment hits"
+
+    $expBadCategory = Invoke-ScriptJson "Add-AgentLesson.ps1" @("-Category", "not-a-category", "-Symptom", "x", "-SafePattern", "y")
+    Assert-Equal $expBadCategory.ExitCode 1 "Unsupported lesson category should be rejected"
+    Assert-Equal $expBadCategory.Data.status "error" "Unsupported lesson category should return error status"
+
+    $expSanitize = Invoke-ScriptJson "Add-AgentLesson.ps1" @("-Category", "tool-discovery", "-Symptom", ("Missing tool at " + $env:USERPROFILE + "\project token=ghp_aaaaaaaaaaaaaaaaaaaa"), "-SafePattern", "Probe tool with Test-AgentCommand before relying on it")
+    Assert-Equal $expSanitize.Data.status "success" "Sanitized lesson should be stored"
+    $lessonLines = [IO.File]::ReadAllLines($lessonsPath, [System.Text.Encoding]::UTF8)
+    $sanitizedLine = @($lessonLines | Where-Object { $_ -match [regex]::Escape($expSanitize.Data.id) }) | Select-Object -First 1
+    $sanitizedLesson = $sanitizedLine | ConvertFrom-Json
+    Assert-True ($sanitizedLesson.symptom -match "%USERPROFILE%") "Lesson should redact the user profile path"
+    Assert-True ($sanitizedLesson.symptom -notmatch "ghp_") "Lesson should redact token-like text"
+    Assert-True ($sanitizedLesson.symptom -notmatch [regex]::Escape($env:USERPROFILE)) "Lesson must not keep the raw user profile path"
+
+    $expLessonsBytes = [IO.File]::ReadAllBytes($lessonsPath)
+    Assert-True (-not ($expLessonsBytes.Length -ge 3 -and $expLessonsBytes[0] -eq 0xEF -and $expLessonsBytes[1] -eq 0xBB -and $expLessonsBytes[2] -eq 0xBF)) "Lessons.jsonl must not start with a UTF-8 BOM"
+
+    $eventsBefore = @([IO.File]::ReadAllLines($eventsPath, [System.Text.Encoding]::UTF8) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count
+
+    $expToolLesson = Invoke-ScriptJson "Add-AgentLesson.ps1" @("-Category", "tool-discovery", "-Symptom", "Executable missing", "-SafePattern", "Verify executable presence with Test-AgentCommand before running it")
+    Assert-Equal $expToolLesson.Data.status "success" "Tool-discovery lesson should be stored"
+    Assert-Equal $expToolLesson.Data.observed_hits 0 "Fresh lesson has no observed hits yet"
+
+    $missingSpecPath = Join-Path $workspace "experience-missing-tool.json"
+    Write-JsonSpec @{ command = "definitely-missing-experience-tool.exe"; args = @(); cwd = $workspace; timeout_seconds = 10; env = @{} } $missingSpecPath
+    $missingRun1 = Invoke-ScriptJson "Invoke-AgentCommand.ps1" @("-SpecPath", $missingSpecPath)
+    Assert-Equal $missingRun1.ExitCode 1 "Missing tool command should fail"
+    Assert-Equal $missingRun1.Data.classification "tool-discovery" "Missing tool should classify as tool-discovery"
+    $missingRun2 = Invoke-ScriptJson "Invoke-AgentCommand.ps1" @("-SpecPath", $missingSpecPath)
+    Assert-Equal $missingRun2.ExitCode 1 "Missing tool command should fail again"
+
+    $eventsAfter = @([IO.File]::ReadAllLines($eventsPath, [System.Text.Encoding]::UTF8) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count
+    Assert-True ($eventsAfter -ge ($eventsBefore + 2)) "Helper failures should append experience events"
+    $eventsRaw = [IO.File]::ReadAllText($eventsPath, [System.Text.Encoding]::UTF8)
+    Assert-True ($eventsRaw.Contains('"helper":"Invoke-AgentCommand"')) "Events should record the helper name"
+    Assert-True ($eventsRaw.Contains('"category":"tool-discovery"')) "Events should record the failure category"
+    Assert-True (-not $eventsRaw.Contains("definitely-missing-experience-tool")) "Events must not store command arguments"
+
+    $expQuery = Invoke-ScriptJson "Get-AgentExperience.ps1" @("-Category", "tool-discovery")
+    Assert-Equal $expQuery.Data.status "success" "Get-AgentExperience should succeed"
+    $expToolView = @($expQuery.Data.items | Where-Object { $_.id -eq $expToolLesson.Data.id }) | Select-Object -First 1
+    Assert-True ($null -ne $expToolView) "Get-AgentExperience should return the tool-discovery lesson"
+    Assert-Equal $expToolView.state "confirmed" "Two observed failures should confirm the lesson"
+    Assert-True ($expToolView.observed_hits -ge 2) "Observed hits should count helper failure events"
+
+    $expReport = Invoke-ScriptJson "Get-AgentExperienceReport.ps1" @("-Days", "7")
+    Assert-Equal $expReport.Data.status "success" "Get-AgentExperienceReport should succeed"
+    Assert-True ($expReport.Data.markdown -match "Agent Experience Report") "Report should include markdown summary"
+    Assert-True ($expReport.Data.totals.lessons -ge 3) "Report totals should count lessons"
+
+    $expExport = Invoke-ScriptJson "Export-AgentExperience.ps1" @("-Id", $expLesson.Data.id)
+    Assert-Equal $expExport.Data.status "success" "Export-AgentExperience should succeed"
+    Assert-True ($expExport.Data.draft -match "case_id:") "Export draft should follow the failure-corpus field shape"
+    Assert-True ($expExport.Data.draft -match "status: raw") "Export draft should start in raw status"
+
+    $expOptimizePreview = Invoke-ScriptJson "Optimize-AgentExperience.ps1" @()
+    Assert-Equal $expOptimizePreview.Data.applied $false "Optimize-AgentExperience should default to preview"
+    $expOptimizeApply = Invoke-ScriptJson "Optimize-AgentExperience.ps1" @("-Apply", "-MaxEvents", "5", "-MaxLessons", "50")
+    Assert-Equal $expOptimizeApply.Data.applied $true "Optimize-AgentExperience -Apply should write the store"
+    $eventsAfterCompact = @([IO.File]::ReadAllLines($eventsPath, [System.Text.Encoding]::UTF8) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count
+    Assert-True ($eventsAfterCompact -le 5) "Optimize-AgentExperience should bound the event log"
+
+    $eventsBeforeOff = $eventsAfterCompact
+    $env:POWERSHELL_SKILLS_EXPERIENCE = "off"
+    $expOffLesson = Invoke-ScriptJson "Add-AgentLesson.ps1" @("-Category", "encoding", "-Symptom", "x", "-SafePattern", "y")
+    Assert-Equal $expOffLesson.Data.status "skipped" "Experience opt-out should skip lesson writes"
+    $offRun = Invoke-ScriptJson "Invoke-AgentCommand.ps1" @("-SpecPath", $missingSpecPath)
+    Assert-Equal $offRun.ExitCode 1 "Helper failure should still report its error when experience is off"
+    $eventsAfterOff = @([IO.File]::ReadAllLines($eventsPath, [System.Text.Encoding]::UTF8) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count
+    Assert-Equal $eventsAfterOff $eventsBeforeOff "Experience opt-out must not append events"
+    Remove-Item Env:POWERSHELL_SKILLS_EXPERIENCE -ErrorAction SilentlyContinue
+
     Write-Output "[OK] smoke tests passed"
 }
 finally {
+    if ([string]::IsNullOrEmpty($previousExperienceHome)) {
+        Remove-Item Env:POWERSHELL_SKILLS_HOME -ErrorAction SilentlyContinue
+    }
+    else {
+        $env:POWERSHELL_SKILLS_HOME = $previousExperienceHome
+    }
     if (Test-Path -LiteralPath $workspace) {
         Remove-Item -LiteralPath $workspace -Recurse -Force
     }

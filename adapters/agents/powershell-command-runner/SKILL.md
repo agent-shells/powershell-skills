@@ -29,6 +29,7 @@ Classify command risk:
 - Follow the runtime's tool approval rules; do not use this skill to bypass tool, OS, workspace, or user approval rules.
 - Check external tools with `../../../core/scripts/Test-AgentCommand.ps1` before relying on them in high-risk commands, or whenever availability or source is uncertain.
 - Check exact paths with `../../../core/scripts/Resolve-AgentPath.ps1` when spaces, non-ASCII characters, or destructive operations are involved.
+- Run `../../../core/scripts/Test-AgentScript.ps1` on generated `.ps1` scripts before executing anything that assigns variables or deletes files; it is a static check and never runs the script.
 - Classify repeated failures with `../../../core/scripts/Classify-AgentFailure.ps1`.
 - Use `../../../core/scripts/Invoke-AgentCommand.ps1` when structured stdout, stderr, exit code, timeout, cwd, or environment handling matters.
 - `Invoke-AgentCommand.ps1` runs Application commands only. Do not use it for PowerShell cmdlets, functions, or aliases; use normal PowerShell directly for cmdlets.
@@ -46,6 +47,7 @@ Classify command risk:
 - File operation safety: `../../../core/pattern-catalog/file-ops-safety.md`
 - Timeout and process handling: `../../../core/pattern-catalog/timeout-and-process.md`
 - Repeated failure: `../../../core/pattern-catalog/failure-retry.md`
+- PowerShell variables and error actions: `../../../core/pattern-catalog/powershell-variables.md`
 
 ## Agent Skills Invocation
 
@@ -53,8 +55,19 @@ This skill follows the Agent Skills specification and is discovered by any runti
 
 Do not require the human user to say "use PowerShell" before applying these rules. If the session is on Windows, or a command will touch PowerShell, Windows paths, process control, encoding, or filesystem behavior, apply the skill proactively.
 
+## Local Experience (Agent-Maintained)
+
+Keep a private local experience store; nothing leaves this machine. It lives at `~/.powershell-skills/experience/` (`POWERSHELL_SKILLS_HOME` overrides the root; `POWERSHELL_SKILLS_EXPERIENCE=off` disables recording). Maintain it yourself:
+
+- Before retrying a failure: run `../../../core/scripts/Get-AgentExperience.ps1 -Category <classification>` for compact summaries (never dump the whole store).
+- After fixing a failure: run `../../../core/scripts/Add-AgentLesson.ps1 -Category <classification> -Symptom "<short symptom>" -SafePattern "<safe command shape>"` to record the lesson.
+- Helper failures from `Invoke-AgentCommand.ps1` and `Invoke-AgentPowerShell.ps1` are appended automatically as anonymous events; a model-recorded lesson becomes confirmed after two matching observed failures.
+- Periodically, or when the store has grown: run `../../../core/scripts/Get-AgentExperienceReport.ps1` for a local review, then `../../../core/scripts/Optimize-AgentExperience.ps1` to preview compaction and `-Apply` to write it.
+- Sharing is the only human step: offer `../../../core/scripts/Export-AgentExperience.ps1 -Id <id>` to draft a sanitized failure-corpus entry; the human reviews and submits it.
+
 ## Stop Rules
 
 - Do not repeat the same failed command shape.
+- Stop when a tool result adds no new information (for example only an incremented counter repeats); report the blocker instead of looping.
 - After the second failed command shape, stop and report the blocker unless new evidence changes the diagnosis.
 - Do not run destructive filesystem commands without resolved target validation.

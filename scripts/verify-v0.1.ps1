@@ -427,6 +427,12 @@ $requiredFiles = @(
     "core\scripts\Invoke-AgentCommand.ps1",
     "core\scripts\Invoke-AgentPowerShell.ps1",
     "core\scripts\Test-AgentScript.ps1",
+    "core\scripts\AgentExperience.Common.ps1",
+    "core\scripts\Add-AgentLesson.ps1",
+    "core\scripts\Get-AgentExperience.ps1",
+    "core\scripts\Get-AgentExperienceReport.ps1",
+    "core\scripts\Optimize-AgentExperience.ps1",
+    "core\scripts\Export-AgentExperience.ps1",
     "core\pattern-catalog\powershell-variables.md",
     "core\tests\run-smoke.ps1",
     "tests\npm-cli-smoke.cjs",
@@ -524,6 +530,34 @@ Assert-True (-not [string]::IsNullOrWhiteSpace([string]$packageJson.scripts.test
 $cliText = Get-Content -LiteralPath (Join-RepoPath "bin\powershell-skills.cjs") -Raw
 Assert-True ($cliText.Contains("powershell-skills doctor")) "CLI must include doctor usage"
 Assert-True ($cliText.Contains("powershell-skills update")) "CLI must include update usage"
+
+$experienceScripts = @(
+    "core\scripts\AgentExperience.Common.ps1",
+    "core\scripts\Add-AgentLesson.ps1",
+    "core\scripts\Get-AgentExperience.ps1",
+    "core\scripts\Get-AgentExperienceReport.ps1",
+    "core\scripts\Optimize-AgentExperience.ps1",
+    "core\scripts\Export-AgentExperience.ps1"
+)
+$networkMarkers = @("Invoke-WebRequest", "Invoke-RestMethod", "System.Net", "Net.WebClient", "HttpClient", "Start-BitsTransfer", "curl.exe", "bitsadmin")
+foreach ($experienceScript in $experienceScripts) {
+    $experienceText = Get-Content -LiteralPath (Join-RepoPath $experienceScript) -Raw
+    foreach ($networkMarker in $networkMarkers) {
+        Assert-True (-not $experienceText.Contains($networkMarker)) "Experience script $experienceScript must not reference network APIs: $networkMarker"
+    }
+}
+
+foreach ($adapterFile in @(
+    "adapters\codex\powershell-command-runner\SKILL.md",
+    "adapters\claude-code\powershell-command-runner\SKILL.md",
+    "adapters\dsh\powershell-command-runner\SKILL.md",
+    "adapters\agents\powershell-command-runner\SKILL.md"
+)) {
+    $adapterText = Get-Content -LiteralPath (Join-RepoPath $adapterFile) -Raw
+    Assert-True ($adapterText.Contains("## Local Experience (Agent-Maintained)")) "$adapterFile must document the agent-maintained local experience loop"
+    Assert-True ($adapterText.Contains("Add-AgentLesson.ps1")) "$adapterFile must route to Add-AgentLesson.ps1"
+    Assert-True ($adapterText.Contains("Get-AgentExperience.ps1")) "$adapterFile must route to Get-AgentExperience.ps1"
+}
 
 $changelogText = Get-Content -LiteralPath (Join-RepoPath "CHANGELOG.md") -Raw
 foreach ($version in @("v0.1", "v0.2", "v0.3", "v0.4", "v0.5", "v0.6", "v0.7", "v0.8", "v0.9", "v0.9.1")) {
