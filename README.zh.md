@@ -22,7 +22,7 @@
 ### DeepSeek Harness（DSH 插件）
 
 ```powershell
-dsh plugin --profile web add @agent-shells/powershell-skills@0.9.1
+dsh plugin --profile web add @agent-shells/powershell-skills@0.10.0
 ```
 
 这里固定版本号是因为 DSH 的 pnpm profile 会跳过最近 24 小时内发布的版本：在某个版本发布后的一天内，不带版本号的命令和 `@latest` 都会解析到更旧的版本（v0.7.0 刚发布时它们解析到 0.5.1，而 0.5.1 没有 DSH bundle，只会输出 `installed as a plain dependency, not a profile layer`）。发布满 24 小时后，不带版本号的命令也会解析到最新版本。可以用 `dsh --profile web --dump-config | Select-String powershell-command-runner` 确认插件已经进入 profile，或者运行 `powershell-skills doctor`（`dsh-plugin` 检查会列出激活的 profile，并能发现“装了依赖但没有成为 bundle 层”的情况）。
@@ -63,7 +63,7 @@ powershell-skills update
 从指定 tag 或分支安装：
 
 ```powershell
-npm install -g github:agent-shells/powershell-skills#v0.9.1
+npm install -g github:agent-shells/powershell-skills#v0.10.0
 ```
 
 ## 功能特性
@@ -72,6 +72,7 @@ npm install -g github:agent-shells/powershell-skills#v0.9.1
 - **DSH 插件包**：`dsh plugin add @agent-shells/powershell-skills` 会从已安装的包注册技能。
 - **`powershell-skills` CLI**：覆盖安装、更新和 doctor 诊断流程；`doctor --env` 报告 PowerShell 版本、Console/ANSI 代码页、区域设置、PSReadLine 和执行策略。
 - **辅助脚本**（`core/scripts/`）：`Test-AgentCommand.ps1`（工具发现）、`Resolve-AgentPath.ps1`（空格/非 ASCII/`-LiteralPath`）、`Classify-AgentFailure.ps1`（失败分类）、`Invoke-AgentCommand.ps1`（受控外部应用）、`Invoke-AgentPowerShell.ps1`（白名单只读 cmdlet）、`Test-AgentScript.ps1`（生成脚本的静态预检）。
+- **本地经验包（由 agent 自维护）**：辅助脚本调用失败时会向 `~/.powershell-skills/experience/` 追加脱敏事件；agent 用它记录经验（`Add-AgentLesson.ps1`）、定期复盘（`Get-AgentExperienceReport.ps1`），并可按需生成脱敏的分享草稿（`Export-AgentExperience.ps1`）——全部在本地完成，不上传任何数据。
 - **共享资产**：执行契约、模式目录和脱敏的失败语料。
 - **已在 Windows PowerShell 5.1 和 PowerShell 7 上通过 GitHub Actions CI 验证。**
 
@@ -115,6 +116,26 @@ npm 层负责分发和安装体验，PowerShell 脚本仍是兼容性的唯一�
 
 常规只读 cmdlet（`Test-Path`、`Resolve-Path`、`Get-Item`、`Get-ChildItem`、`Get-Content`、`Get-Command`、`Get-Location`、`Get-Process`、`Get-Service`、`Select-String`）通过白名单式的 `Invoke-AgentPowerShell.ps1` 运行；外部应用程序通过 `Invoke-AgentCommand.ps1` 运行。参见 [辅助脚本](docs/helpers.md) 和 [安全模型](docs/security-model.md)。
 
+## 本地经验（由 agent 自维护）
+
+技能在本地维护一个小型经验包，让安装后的 agent 从自己的 Windows 失败中学习，同时不向任何地方发送数据。所有脚本都随安装包放在 `core/scripts/` 下，由 agent 自行调用，用户不需要为此运行任何 CLI 命令。
+
+| 脚本 | 用途 |
+| --- | --- |
+| `Get-AgentExperience.ps1` | 在重试已知失败前查看已存经验（`confirmed` 优先）。 |
+| `Add-AgentLesson.ps1` | 记录脱敏后的现象与安全写法，初始状态为 `proposed`。 |
+| `Get-AgentExperienceReport.ps1` | 按周查看失败分类、变化趋势、已确认候选和尚未验证的经验。 |
+| `Optimize-AgentExperience.ps1` | 默认预览，加 `-Apply` 后对事件与经验去重并裁剪上限。 |
+| `Export-AgentExperience.ps1 -Id <id>` | 生成脱敏的失败语料草稿，供人工审核后手动投稿。 |
+
+- **存放位置**：`~/.powershell-skills/experience/`（`events.jsonl`、`lessons.jsonl`），UTF-8 无 BOM。可用 `POWERSHELL_SKILLS_HOME` 覆盖根目录。
+- **记录内容**：辅助脚本名称、失败分类、退出码、是否超时、风险级别、shell、PowerShell 版本和技能版本。事件不包含命令文本、参数、输出或对话记录；经验与导出内容在写入或导出前都会脱敏（用户目录、临时目录、计算机名、token 形态和密钥值）。
+- **证据机制**：agent 主动记录的经验初始为 `proposed`，只有当辅助脚本在该经验首次出现之后又实际观测到至少两次同类失败（`observed_hits`）才会升级为 `confirmed`。`Invoke-AgentCommand.ps1` 与 `Invoke-AgentPowerShell.ps1` 返回 `status: "error"` 时会自动记录这些事件。
+- **关闭方式**：设置 `POWERSHELL_SKILLS_EXPERIENCE=off` 可禁用全部记录与存储。
+- **隐私**：经验包只存在于本地，不含任何网络代码（由 `scripts/verify-v0.1.ps1` 的静态检查强制保证）；导出只把 Markdown 草稿返回给 agent，不会自动上传或同步。
+
+详情见 [辅助脚本](docs/helpers.md) 和 [安全模型](docs/security-model.md)。
+
 ## 命令
 
 ```powershell
@@ -134,7 +155,8 @@ powershell-skills update
 
 ```powershell
 npm test
-npm pack --dry-run
+npm run validate:manifests
+npm run test:package
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerShellExe pwsh
 ```
@@ -143,6 +165,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerSh
 
 ```text
 [OK] npm CLI smoke tests passed
+[OK] package smoke tests passed
 [OK] release verification passed
 ```
 
@@ -173,6 +196,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerSh
 - [v0.8.0](docs/releases/v0.8.0.md)：Windows 护栏与预检（`Test-AgentScript.ps1`、`doctor --env`）。
 - [v0.9.0](docs/releases/v0.9.0.md)：共享 agents 适配器（Pi、Oh My Pi）。
 - [v0.9.1](docs/releases/v0.9.1.md)：Pi 包画廊清单（`pi install`）。
+- [v0.10.0](docs/releases/v0.10.0.md)：本地 agent 自维护经验包与基础加固。
 
 ## 贡献与安全
 
@@ -190,6 +214,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerSh
 - `Invoke-AgentPowerShell.ps1` 是只读且基于白名单的，不是通用 PowerShell 脚本执行器。
 - 破坏性命令不会自动执行，需要在 runner 之外完成校验。
 - 失败语料只接受经过维护者评审、脱敏并最小化的案例。
+- 本地经验包仅存在于本机；跨项目的分享只通过人工审核的脱敏失败语料投稿进行。
 - DSH 宿主/桌面自身的缺陷（PTY 启动、Windows 沙箱 ACL、CUA、更新器、BOM 解析）不在本项目范围内；本技能只覆盖 agent 侧命令形态、编码指引和静态预检。
 
 ---

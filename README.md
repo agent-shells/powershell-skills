@@ -22,7 +22,7 @@ General-purpose coding agents often run Windows and PowerShell less smoothly tha
 ### DeepSeek Harness (DSH plugin)
 
 ```powershell
-dsh plugin --profile web add @agent-shells/powershell-skills@0.9.1
+dsh plugin --profile web add @agent-shells/powershell-skills@0.10.0
 ```
 
 The version is pinned because DSH's pnpm profile skips versions published in the last 24 hours: within a day of a release the unversioned command and `@latest` both resolve an older release (right after v0.7.0 they resolved 0.5.1, which has no DSH bundle and only prints `installed as a plain dependency, not a profile layer`). After 24 hours the unversioned command resolves the newest release. Verify the plugin is in the profile with `dsh --profile web --dump-config | Select-String powershell-command-runner`, or run `powershell-skills doctor` (the `dsh-plugin` check reports active profiles and catches a dependency that never became a bundle layer).
@@ -63,7 +63,7 @@ powershell-skills update
 Install from a specific tag or branch:
 
 ```powershell
-npm install -g github:agent-shells/powershell-skills#v0.9.1
+npm install -g github:agent-shells/powershell-skills#v0.10.0
 ```
 
 ## Features
@@ -72,6 +72,7 @@ npm install -g github:agent-shells/powershell-skills#v0.9.1
 - **DSH plugin bundle**: `dsh plugin add @agent-shells/powershell-skills` registers the skill from the installed package.
 - **`powershell-skills` CLI**: install, update, and doctor workflows; `doctor --env` reports PowerShell versions, console/ANSI code pages, culture, PSReadLine, and execution policy.
 - **Helper scripts** in `core/scripts/`: `Test-AgentCommand.ps1` (tool discovery), `Resolve-AgentPath.ps1` (spaces, non-ASCII, `-LiteralPath`), `Classify-AgentFailure.ps1` (failure classes), `Invoke-AgentCommand.ps1` (bounded external applications), `Invoke-AgentPowerShell.ps1` (allowlisted read-only cmdlets), and `Test-AgentScript.ps1` (static preflight for generated scripts).
+- **Local experience pack (agent-maintained)**: failed helper calls append sanitized events to `~/.powershell-skills/experience/`; the agent records lessons (`Add-AgentLesson.ps1`), reviews them (`Get-AgentExperienceReport.ps1`), and can draft a sanitized shareable case (`Export-AgentExperience.ps1`) — all local, nothing is uploaded.
 - **Shared assets**: execution contract, pattern catalog, and a sanitized failure corpus.
 - **Verified** on Windows PowerShell 5.1 and PowerShell 7 through GitHub Actions CI.
 
@@ -115,6 +116,26 @@ These are recurring failure shapes the skill targets. Error excerpts come from s
 
 Routine read-only cmdlets (`Test-Path`, `Resolve-Path`, `Get-Item`, `Get-ChildItem`, `Get-Content`, `Get-Command`, `Get-Location`, `Get-Process`, `Get-Service`, `Select-String`) run through the allowlisted `Invoke-AgentPowerShell.ps1`; external applications run through `Invoke-AgentCommand.ps1`. See [helper scripts](docs/helpers.md) and [the security model](docs/security-model.md).
 
+## Local Experience (Agent-Maintained)
+
+The skill keeps a small local experience pack so an installed agent learns from its own Windows failures without sending anything anywhere. All scripts live in the installed package under `core/scripts/`; the agent calls them on its own, and users do not run a CLI for this.
+
+| Script | Purpose |
+| --- | --- |
+| `Get-AgentExperience.ps1` | Review stored lessons (confirmed first) before retrying a familiar failure. |
+| `Add-AgentLesson.ps1` | Record a sanitized symptom and safe pattern; lessons start as `proposed`. |
+| `Get-AgentExperienceReport.ps1` | Weekly view of failure categories, deltas, confirmed candidates, and unverified lessons. |
+| `Optimize-AgentExperience.ps1` | Preview (default) or `-Apply` dedupe and bounded retention for events and lessons. |
+| `Export-AgentExperience.ps1 -Id <id>` | Produce a sanitized failure-corpus draft for manual, human-reviewed submission. |
+
+- **Where**: `~/.powershell-skills/experience/` (`events.jsonl`, `lessons.jsonl`), UTF-8 without BOM. Override the root with `POWERSHELL_SKILLS_HOME`.
+- **What is recorded**: helper name, failure category, exit code, timeout flag, risk, shell, PowerShell version, and skill version. Events never contain command text, arguments, output, or transcripts; lessons and exports are sanitized (user profile, temp paths, computer name, token shapes, secret values) before writing.
+- **Evidence**: a lesson is `proposed` when the agent records it and becomes `confirmed` only after the helpers observe at least two matching failures after the lesson was first seen (`observed_hits`). `Invoke-AgentCommand.ps1` and `Invoke-AgentPowerShell.ps1` record these events automatically when they return `status: "error"`.
+- **Opt out**: set `POWERSHELL_SKILLS_EXPERIENCE=off` to disable all recording and storage.
+- **Privacy**: the experience pack is local-only, has no network code (enforced by static checks in `scripts/verify-v0.1.ps1`), and export only returns draft markdown to the agent — nothing is uploaded or synced automatically.
+
+See [helper scripts](docs/helpers.md) and [the security model](docs/security-model.md) for details.
+
 ## Commands
 
 ```powershell
@@ -134,7 +155,8 @@ Run local checks:
 
 ```powershell
 npm test
-npm pack --dry-run
+npm run validate:manifests
+npm run test:package
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerShellExe pwsh
 ```
@@ -143,6 +165,7 @@ Expected result:
 
 ```text
 [OK] npm CLI smoke tests passed
+[OK] package smoke tests passed
 [OK] release verification passed
 ```
 
@@ -173,6 +196,7 @@ Expected result:
 - [v0.8.0](docs/releases/v0.8.0.md): Windows guardrails and preflight (`Test-AgentScript.ps1`, `doctor --env`).
 - [v0.9.0](docs/releases/v0.9.0.md): shared agents adapter (Pi, Oh My Pi).
 - [v0.9.1](docs/releases/v0.9.1.md): Pi package gallery manifest (`pi install`).
+- [v0.10.0](docs/releases/v0.10.0.md): local agent-maintained experience pack and foundation hardening.
 
 ## Contributing and Security
 
@@ -190,6 +214,7 @@ This project accepts normal reviewed issues and pull requests. It does not inclu
 - `Invoke-AgentPowerShell.ps1` is read-only and allowlist-based; it is not a general PowerShell script runner.
 - Destructive command execution is not automated and requires validation outside the runner.
 - The failure corpus accepts only maintainer-reviewed, sanitized, minimized cases.
+- The local experience pack is local-only; sharing across projects happens only through manual, human-reviewed failure-corpus submissions.
 - DSH host/desktop defects (PTY startup, Windows sandbox ACL, CUA, updater, BOM parsing) are outside this project; the skill covers agent-side command shapes, encoding guidance, and static preflight checks only.
 
 ---
