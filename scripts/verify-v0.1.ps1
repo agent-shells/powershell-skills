@@ -454,6 +454,7 @@ $requiredFiles = @(
     "docs\releases\v0.6.1.md",
     "docs\releases\v0.8.0.md",
     "docs\releases\v0.9.0.md",
+    "docs\releases\v0.9.1.md",
     "scripts\install-codex-local.ps1",
     "scripts\install-codex-global.ps1",
     "scripts\install-claude-global.ps1",
@@ -495,6 +496,7 @@ Assert-True ($readmeText.Contains("docs/releases/v0.6.1.md")) "README.md must li
 Assert-True ($readmeText.Contains("docs/releases/v0.7.0.md")) "README.md must link v0.7.0 release notes"
 Assert-True ($readmeText.Contains("docs/releases/v0.8.0.md")) "README.md must link v0.8.0 release notes"
 Assert-True ($readmeText.Contains("docs/releases/v0.9.0.md")) "README.md must link v0.9.0 release notes"
+Assert-True ($readmeText.Contains("docs/releases/v0.9.1.md")) "README.md must link v0.9.1 release notes"
 Assert-True ($readmeText.Contains("docs/compatibility.md")) "README.md must link compatibility docs"
 Assert-True ($readmeText.Contains("docs/adapters.md")) "README.md must link adapter docs"
 Assert-True ($readmeText.Contains("docs/field-tests/README.md")) "README.md must link field tests"
@@ -524,7 +526,7 @@ Assert-True ($cliText.Contains("powershell-skills doctor")) "CLI must include do
 Assert-True ($cliText.Contains("powershell-skills update")) "CLI must include update usage"
 
 $changelogText = Get-Content -LiteralPath (Join-RepoPath "CHANGELOG.md") -Raw
-foreach ($version in @("v0.1", "v0.2", "v0.3", "v0.4", "v0.5", "v0.6", "v0.7", "v0.8", "v0.9")) {
+foreach ($version in @("v0.1", "v0.2", "v0.3", "v0.4", "v0.5", "v0.6", "v0.7", "v0.8", "v0.9", "v0.9.1")) {
     Assert-True ($changelogText.Contains($version)) "CHANGELOG.md must document $version"
 }
 

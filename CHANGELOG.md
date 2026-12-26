@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here.
 
+## v0.9.1 - Pi Package Gallery Manifest
+
+Release date: 2026-12-27
+
+- Added a `pi` manifest (`"pi": { "skills": ["./adapters/agents"] }`) and the `pi-package` keyword to `package.json`, making the package eligible for the Pi package gallery (pi.dev/packages) and installable with `pi install npm:@agent-shells/powershell-skills`. The skill loads straight from the installed package (`origin: package`), with `../../../core` references resolving inside the npm tarball.
+- Verified with the Pi CLI 1.12.0: `pi install <local path>` followed by `DefaultResourceLoader.getSkills()` discovers `powershell-command-runner` from the package with zero diagnostics.
+- README and README.zh.md document the Pi install command and link v0.9.1 release notes; the pinned DSH plugin version is updated to 0.9.1.
+
 ## v0.9.0 - Shared Agents Adapter (Pi, Oh My Pi)
 
 Release date: 2026-12-27

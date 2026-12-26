@@ -22,10 +22,18 @@
 ### DeepSeek Harness（DSH 插件）
 
 ```powershell
-dsh plugin --profile web add @agent-shells/powershell-skills@0.9.0
+dsh plugin --profile web add @agent-shells/powershell-skills@0.9.1
 ```
 
 这里固定版本号是因为 DSH 的 pnpm profile 会跳过最近 24 小时内发布的版本：在某个版本发布后的一天内，不带版本号的命令和 `@latest` 都会解析到更旧的版本（v0.7.0 刚发布时它们解析到 0.5.1，而 0.5.1 没有 DSH bundle，只会输出 `installed as a plain dependency, not a profile layer`）。发布满 24 小时后，不带版本号的命令也会解析到最新版本。可以用 `dsh --profile web --dump-config | Select-String powershell-command-runner` 确认插件已经进入 profile，或者运行 `powershell-skills doctor`（`dsh-plugin` 检查会列出激活的 profile，并能发现“装了依赖但没有成为 bundle 层”的情况）。
+
+### Pi 包（Pi、Oh My Pi、Pi Desktop）
+
+```powershell
+pi install npm:@agent-shells/powershell-skills
+```
+
+本包声明了 `pi` 清单（`pi.skills` → `./adapters/agents`）和 `pi-package` 关键字，因此有资格进入 Pi 包画廊，并直接从安装好的 npm 包加载 `powershell-command-runner`。对于只扫描 `~/.agents/skills` 的运行时，仍可使用 `powershell-skills install agents`。
 
 ### npm CLI：Codex、Claude Code、DSH 与共享 agents
 
@@ -55,7 +63,7 @@ powershell-skills update
 从指定 tag 或分支安装：
 
 ```powershell
-npm install -g github:agent-shells/powershell-skills#v0.9.0
+npm install -g github:agent-shells/powershell-skills#v0.9.1
 ```
 
 ## 功能特性
@@ -164,6 +172,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0.1.ps1 -PowerSh
 - [v0.7.2](docs/releases/v0.7.2.md)：DSH 插件 doctor 检查。
 - [v0.8.0](docs/releases/v0.8.0.md)：Windows 护栏与预检（`Test-AgentScript.ps1`、`doctor --env`）。
 - [v0.9.0](docs/releases/v0.9.0.md)：共享 agents 适配器（Pi、Oh My Pi）。
+- [v0.9.1](docs/releases/v0.9.1.md)：Pi 包画廊清单（`pi install`）。
 
 ## 贡献与安全
 
