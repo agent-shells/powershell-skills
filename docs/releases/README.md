@@ -1,6 +1,6 @@
 # Release Notes Index
 
-Full release history for `powershell-skills`. The [CHANGELOG](../CHANGELOG.md) carries the same changes in a single list; detailed notes live in this directory.
+Full release history for `powershell-skills`. The [CHANGELOG](../../CHANGELOG.md) carries the same changes in a single list; detailed notes live in this directory.
 
 - [v0.10.1](v0.10.1.md): README/docs restructure, generated adapter templates, shared runner library, CLI and package-manifest consolidation, release cadence policy.
 - [v0.10.0](v0.10.0.md): local agent-maintained experience pack and foundation hardening.
