@@ -59,7 +59,8 @@ try {
   const doctorCodexHome = tempDir("doctor-codex");
   const doctorClaudeHome = tempDir("doctor-claude");
   const doctorDshHome = tempDir("doctor-dsh");
-  tempRoots.push(doctorCodexHome, doctorClaudeHome, doctorDshHome);
+  const doctorAgentsHome = tempDir("doctor-agents");
+  tempRoots.push(doctorCodexHome, doctorClaudeHome, doctorDshHome, doctorAgentsHome);
   const doctor = runCli([
     "doctor",
     "--json",
@@ -68,7 +69,9 @@ try {
     "--claude-home",
     doctorClaudeHome,
     "--dsh-home",
-    doctorDshHome
+    doctorDshHome,
+    "--agents-home",
+    doctorAgentsHome
   ]);
   assertExit(doctor, 0, "doctor --json");
   const doctorData = parseJson(doctor, "doctor --json");
@@ -90,7 +93,9 @@ try {
     "--claude-home",
     doctorClaudeHome,
     "--dsh-home",
-    doctorDshHome
+    doctorDshHome,
+    "--agents-home",
+    doctorAgentsHome
   ]);
   assertExit(doctorEnv, 0, "doctor --json --env");
   const doctorEnvData = parseJson(doctorEnv, "doctor --json --env");
@@ -102,7 +107,7 @@ try {
     assert.ok(Number.isInteger(doctorEnvData.environment.powershell.ansi_code_page), "powershell probe should report ansi_code_page");
     assert.ok(doctorEnvData.environment.powershell.culture, "powershell probe should report culture");
   }
-  const doctorEnvText = runCli(["doctor", "--env", "--codex-home", doctorCodexHome, "--claude-home", doctorClaudeHome, "--dsh-home", doctorDshHome]);
+  const doctorEnvText = runCli(["doctor", "--env", "--codex-home", doctorCodexHome, "--claude-home", doctorClaudeHome, "--dsh-home", doctorDshHome, "--agents-home", doctorAgentsHome]);
   assertExit(doctorEnvText, 0, "doctor --env (text)");
   assert.match(doctorEnvText.stdout, /\[ENV\] powershell:/, "doctor --env text output should include the powershell environment line");
 
@@ -212,10 +217,38 @@ try {
     "DSH SKILL.md must not start with a UTF-8 BOM; DSH ignores frontmatter behind a BOM"
   );
 
+  const agentsHome = tempDir("agents-home");
+  tempRoots.push(agentsHome);
+  const agentsInstall = runCli(["install", "agents", "--agents-home", agentsHome, "--json"]);
+  assertExit(agentsInstall, 0, "install agents");
+  const agentsInstallData = parseJson(agentsInstall, "install agents");
+  assert.strictEqual(agentsInstallData.status, "success");
+  const agentsSkillPath = path.join(agentsHome, "skills", "powershell-command-runner", "SKILL.md");
+  assert.ok(fs.existsSync(agentsSkillPath), "agents SKILL.md should be installed");
+  assert.ok(
+    fs.existsSync(path.join(agentsHome, "skills", "powershell-command-runner", "core", "execution-contract.md")),
+    "agents install should bundle core/"
+  );
+  const agentsSkillText = fs.readFileSync(agentsSkillPath, "utf8");
+  assert.ok(!agentsSkillText.includes("../../../core"), "agents SKILL.md should not keep repo-relative core references");
+  assert.ok(agentsSkillText.includes("core/execution-contract.md"), "agents SKILL.md should reference skill-relative core paths");
+  const agentsSkillBytes = fs.readFileSync(agentsSkillPath);
+  assert.ok(
+    !(agentsSkillBytes[0] === 0xef && agentsSkillBytes[1] === 0xbb && agentsSkillBytes[2] === 0xbf),
+    "agents SKILL.md must not start with a UTF-8 BOM"
+  );
+
+  const piAliasInstall = runCli(["install", "pi", "--agents-home", agentsHome, "--json"]);
+  assertExit(piAliasInstall, 0, "install pi (agents alias)");
+  const piAliasData = parseJson(piAliasInstall, "install pi");
+  assert.strictEqual(piAliasData.status, "success");
+  assert.strictEqual(piAliasData.target_agent, "agents");
+
   const allCodexHome = tempDir("all-codex-home");
   const allClaudeHome = tempDir("all-claude-home");
   const allDshHome = tempDir("all-dsh-home");
-  tempRoots.push(allCodexHome, allClaudeHome, allDshHome);
+  const allAgentsHome = tempDir("all-agents-home");
+  tempRoots.push(allCodexHome, allClaudeHome, allDshHome, allAgentsHome);
   const allInstall = runCli([
     "install",
     "all",
@@ -225,12 +258,14 @@ try {
     allClaudeHome,
     "--dsh-home",
     allDshHome,
+    "--agents-home",
+    allAgentsHome,
     "--json"
   ]);
   assertExit(allInstall, 0, "install all");
   const allInstallData = parseJson(allInstall, "install all");
   assert.strictEqual(allInstallData.status, "success");
-  assert.strictEqual(allInstallData.results.length, 3);
+  assert.strictEqual(allInstallData.results.length, 4);
 
   const updateDryRun = runCli(["update", "--dry-run", "--json"]);
   assertExit(updateDryRun, 0, "update --dry-run --json");
