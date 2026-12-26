@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here.
 
+## v0.10.0 - Local Agent-Maintained Experience Pack
+
+Release date: 2026-12-27
+
+- Added a local, agent-maintained experience pack stored under `~/.powershell-skills/experience/` (`events.jsonl`, `lessons.jsonl`; UTF-8 without BOM; override the root with `POWERSHELL_SKILLS_HOME`; disable with `POWERSHELL_SKILLS_EXPERIENCE=off`). It is local-only: no network code (enforced by static checks), and no command text, arguments, output, or transcripts are recorded.
+- Added `core/scripts/AgentExperience.Common.ps1` (storage, named-mutex locking, sanitization, fingerprinting, event recording) plus `Add-AgentLesson.ps1`, `Get-AgentExperience.ps1`, `Get-AgentExperienceReport.ps1`, `Optimize-AgentExperience.ps1`, and `Export-AgentExperience.ps1`. `Invoke-AgentCommand.ps1` and `Invoke-AgentPowerShell.ps1` record an event whenever a helper returns `status: "error"`.
+- Lessons recorded by the agent start as `proposed` and are promoted to `confirmed` only after at least two matching helper-observed failures occur after the lesson's `first_seen` (`observed_hits`). Exports produce sanitized failure-corpus drafts exclusively for manual, human-reviewed submission.
+- All four adapter `SKILL.md` files now carry a `## Local Experience (Agent-Maintained)` section instructing the agent to review, add, report, and boundedly optimize lessons itself. The shared agents adapter also gains v0.8 parity (`Test-AgentScript.ps1`, `powershell-variables.md` routing, no-progress stop rule).
+- Added `scripts/install-skill-global.ps1` as a unified global installer for Codex, Claude Code, DSH, and shared agents; the four per-target `install-*-global.ps1` scripts are now thin wrappers.
+- Added `scripts/validate-manifests.cjs` (package metadata, DSH bundle patch, Pi skills root, adapter `SKILL.md` frontmatter and no-BOM checks), `scripts/sync-version-pins.ps1` (sync/check pinned `@x.y.z` and `#vX.Y.Z` versions), and `tests/package-smoke.cjs` (`npm pack` -> install tarball -> installed CLI `--version` and `doctor`).
+- CI validates manifests and version pins in both PowerShell jobs and adds a `package-validation` job on `ubuntu-latest` for the tarball smoke test. Release verification asserts manifest keywords, bundle patch, and version pins; smoke tests cover absolute `.cmd` exit-code propagation.
+- `core/pattern-catalog/shell-selection.md` prefers a runtime-native PowerShell tool when available. README, README.zh.md, `docs/helpers.md`, `docs/security-model.md`, `docs/architecture.md`, and `CONTRIBUTING.md` updated.
+
 ## v0.9.1 - Pi Package Gallery Manifest
 
 Release date: 2026-12-27
