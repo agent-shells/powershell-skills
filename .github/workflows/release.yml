@@ -26,8 +26,26 @@ jobs:
       - name: Run npm CLI tests
         run: npm test
 
+      - name: Check whether this version is already published
+        id: published
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
+          $output = npm view "@agent-shells/powershell-skills@$version" version 2>$null
+          $already = ($LASTEXITCODE -eq 0) -and -not [string]::IsNullOrWhiteSpace([string]$output)
+          Write-Host "Version $version already on npm: $already"
+          "already=$($already.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
       - name: Publish to npm with trusted publishing
+        if: steps.published.outputs.already != 'true'
         run: npm publish --provenance --access public
+
+      - name: Skip publish (version already on npm)
+        if: steps.published.outputs.already == 'true'
+        run: Write-Host "npm already has this version; skipping publish. This run only refreshes tags and the GitHub Release if missing."
+        shell: pwsh
 
       - name: Tag and create GitHub Release
         shell: pwsh
