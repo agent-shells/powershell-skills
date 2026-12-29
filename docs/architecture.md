@@ -7,6 +7,8 @@ adapters/codex/powershell-command-runner/       Codex skill adapter (generated S
 adapters/claude-code/powershell-command-runner/ Claude Code skill adapter (generated SKILL.md)
 adapters/dsh/powershell-command-runner/         DeepSeek Harness skill adapter (generated SKILL.md)
 adapters/agents/powershell-command-runner/      Shared Agent Skills adapter (generated SKILL.md)
+adapters/pi-desktop/powershell-command-runner/  PI-Desktop plugin skill adapter (generated SKILL.md)
+pi-desktop/                                     PI-Desktop plugin source (manifest, entry, README)
 bin/powershell-skills.cjs                      npm CLI (single TARGETS config table)
 index.js                                       DSH cordis plugin entry
 cordis.patch.yml                               DSH bundle patch manifest
@@ -21,6 +23,7 @@ docs/                                           public project docs
 templates/adapter/SKILL.template.md             single template for all adapter SKILL.md files
 templates/adapter/adapters.json                 per-adapter description, invocation and rule overrides
 scripts/build-adapters.cjs                      generates/checks adapter SKILL.md copies (supports --check)
+scripts/build-pi-desktop-plugin.cjs             builds the PI-Desktop .piplug package (store-only ZIP)
 scripts/install-skill-global.ps1                 Unified global installer (codex, claude-code, dsh, agents)
 scripts/install-codex-global.ps1                Codex global installer wrapper
 scripts/install-codex-local.ps1                 Codex repo-local installer

@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.agent-shells.powershell-command-runner",
+  "name": "PowerShell Command Runner",
+  "version": "0.1.0",
+  "description": "PowerShell skills and guardrails for reliable Windows command execution by AI agents.",
+  "author": "agent-shells",
+  "homepage": "https://github.com/agent-shells/powershell-skills",
+  "repository": "https://github.com/agent-shells/powershell-skills",
+  "main": "main.js",
+  "permissions": [
+    "agent.prompt.inject"
+  ],
+  "i18n": {
+    "en": {
+      "name": "PowerShell Command Runner",
+      "description": "PowerShell skills and guardrails for reliable Windows command execution by AI agents.",
+      "safetyNotes": "Injects one skill document into the agent prompt (agent.prompt.inject). No network access, no file writes, no background services. Helper scripts run only through the host's normal command tools."
+    },
+    "zh-CN": {
+      "name": "PowerShell 命令运行器",
+      "description": "面向 AI agent 的 PowerShell 技能与护栏，让 Windows 上的命令执行更可靠。",
+      "safetyNotes": "仅向 agent 注入一份技能说明（agent.prompt.inject）；不联网、不写文件、无后台服务；辅助脚本只通过宿主的常规命令工具执行。"
+    }
+  },
+  "engines": {
+    "piDesktop": ">=0.14.0"
+  },
+  "contributes": {
+    "skills": [
+      {
+        "path": "adapters/pi-desktop/powershell-command-runner/SKILL.md",
+        "name": "powershell-command-runner",
+        "description": "Use when working on Windows with PowerShell: shell commands, external CLIs, .ps1 scripts, spaced or non-ASCII paths, encoding, timeouts, or command failures."
+      }
+    ]
+  }
+}

@@ -418,6 +418,10 @@ $repositoryRequiredFiles = @(
     "CONTRIBUTING.md",
     "SECURITY.md",
     "package.json",
+    "pi-desktop\manifest.json",
+    "pi-desktop\main.js",
+    "pi-desktop\README.md",
+    "scripts\build-pi-desktop-plugin.cjs",
     "scripts\validate-manifests.cjs",
     "scripts\sync-version-pins.ps1",
     "tests\npm-cli-smoke.cjs",
@@ -540,7 +544,8 @@ foreach ($adapterFile in @(
     "adapters\codex\powershell-command-runner\SKILL.md",
     "adapters\claude-code\powershell-command-runner\SKILL.md",
     "adapters\dsh\powershell-command-runner\SKILL.md",
-    "adapters\agents\powershell-command-runner\SKILL.md"
+    "adapters\agents\powershell-command-runner\SKILL.md",
+    "adapters\pi-desktop\powershell-command-runner\SKILL.md"
 )) {
     $adapterText = Get-Content -LiteralPath (Join-RepoPath $adapterFile) -Raw
     Assert-True ($adapterText.Contains("## Local Experience (Agent-Maintained)")) "$adapterFile must document the agent-maintained local experience loop"

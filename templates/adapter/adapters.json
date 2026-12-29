@@ -35,6 +35,15 @@
       "command_rule": "- `Invoke-AgentCommand.ps1` runs Application commands only. Do not use it for PowerShell cmdlets, functions, or aliases; use normal PowerShell directly for cmdlets.",
       "invocation": "## DSH Invocation\n\nDSH discovers skills from `~/.dsh/skills` (user), `<project>/.dsh/skills` or `<project>/.agents/skills` (project), and `~/.agents/skills` (shared user root). This global install targets `~/.dsh/skills/powershell-command-runner/SKILL.md`, where DSH may load it automatically when the description matches the current task.\n\nDo not require the human user to say \"use PowerShell\" before applying these rules. If the session is on Windows, or a command will touch PowerShell, Windows paths, process control, encoding, or filesystem behavior, apply the skill proactively.",
       "stop_extra": ""
+    },
+    "pi-desktop": {
+      "description": "Use when an AI coding agent running inside PI-Desktop is operating on Windows, PowerShell, Windows shell tasks, external CLIs, .ps1 scripts, Windows paths, encoding-sensitive output, filesystem operations, process timeouts, or command failures. Trigger even when the user did not explicitly mention PowerShell.",
+      "intro": "Use this skill before running commands in Windows or PowerShell environments.",
+      "layout_note": "This adapter is packaged as a PI-Desktop plugin (`.piplug`): the plugin bundles `core/` at the plugin root and this document at the same relative depth, so `../../../core/...` resolves inside the installed plugin. The `Skill` tool result states that references are relative to this document's directory. In the repository, keep `core/` at `../../../core`; the plugin build copies this file unchanged.",
+      "approval_rule": "- Follow PI-Desktop tool approval rules; do not use this skill to bypass tool, OS, workspace, or user approval rules.",
+      "command_rule": "- `Invoke-AgentCommand.ps1` runs Application commands only. Do not use it for PowerShell cmdlets, functions, or aliases; use normal PowerShell directly for cmdlets.",
+      "invocation": "## PI-Desktop Invocation\n\nPI-Desktop exposes this skill through its plugin Skills catalog; the agent loads it with the `Skill` tool, and the tool result states the document's location so `core/...` references resolve inside the installed plugin. PI-Desktop also scans the shared `~/.agents/skills` root for user skills, so `powershell-skills install agents` makes the same skill available there without the plugin.",
+      "stop_extra": ""
     }
   }
 }

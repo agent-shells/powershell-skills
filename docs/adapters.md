@@ -91,6 +91,19 @@ pi install npm:@agent-shells/powershell-skills
 
 In that case the source adapter's `../../../core` references resolve inside the npm package (which ships `core/` at its root), so no copy step is needed. The package is eligible for the Pi package gallery.
 
+## PI-Desktop plugin
+
+PI-Desktop (Electron + Rust host + pi Agent Harness) has its own plugin marketplace at [plugins.aiuo.net](https://plugins.aiuo.net). This repository also ships a PI-Desktop plugin package (`.piplug`) built from `pi-desktop/` (manifest, entry, README), the generated `adapters/pi-desktop/powershell-command-runner/SKILL.md`, and the shared `core/` directory:
+
+```powershell
+npm run build:pi-desktop
+# writes dist/pi-desktop/io.github.agent-shells.powershell-command-runner-<version>.piplug
+```
+
+The plugin contributes one skill through `contributes.skills` with the `agent.prompt.inject` permission. PI-Desktop loads skill bodies through its `Skill` tool, and the tool result states the document's location and that references are relative to it, so the bundled `core/...` paths resolve inside the installed plugin without any rewriting.
+
+PI-Desktop also scans the shared `~/.agents/skills` root for user skills, so `powershell-skills install agents` provides the same skill there without the plugin. The `.piplug` is published to the marketplace as a GitHub Release asset (`publisher-release` mode); see `docs/releasing.md` for the batched release cadence.
+
 ## Refreshing Discovery
 
 After installing or updating, restart the agent or start a new session so the skill index refreshes.
