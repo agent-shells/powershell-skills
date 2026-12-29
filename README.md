@@ -33,7 +33,7 @@ Pinned because DSH's pnpm profile skips releases published in the last 24 hours.
 pi install npm:@agent-shells/powershell-skills
 ```
 
-Loads `powershell-command-runner` straight from the npm package via `pi.skills`. For runtimes that only scan `~/.agents/skills`, use `powershell-skills install agents`.
+Loads `powershell-command-runner` straight from the npm package via `pi.skills`. For runtimes that only scan `~/.agents/skills`, use `powershell-skills install agents`. PI-Desktop users can also install the dedicated plugin package from the [PI-Desktop plugin marketplace](https://plugins.aiuo.net) (`io.github.agent-shells.powershell-command-runner`).
 
 ### npm CLI (Codex, Claude Code, DSH, shared agents)
 

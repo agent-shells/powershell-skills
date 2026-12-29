@@ -72,5 +72,8 @@ jobs:
       - name: Validate manifests
         run: node scripts/validate-manifests.cjs
 
+      - name: Build PI-Desktop plugin package
+        run: node scripts/build-pi-desktop-plugin.cjs
+
       - name: Validate packaged tarball
         run: npm run test:package

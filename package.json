@@ -14,6 +14,7 @@
     "core/",
     "index.js",
     "cordis.patch.yml",
+    "pi-desktop/",
     "docs/adapters.md",
     "docs/architecture.md",
     "docs/compatibility.md",
@@ -37,7 +38,8 @@
     "test:package": "node tests/package-smoke.cjs",
     "validate:manifests": "node scripts/validate-manifests.cjs",
     "build:adapters": "node scripts/build-adapters.cjs",
-    "check:adapters": "node scripts/build-adapters.cjs --check"
+    "check:adapters": "node scripts/build-adapters.cjs --check",
+    "build:pi-desktop": "node scripts/build-pi-desktop-plugin.cjs"
   },
   "repository": {
     "type": "git",
