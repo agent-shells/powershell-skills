@@ -12,7 +12,7 @@ This plugin contributes one skill document (`powershell-command-runner`) plus th
 
 ## Boundaries
 
-- Permission: `agent.prompt.inject` only. No network access, no file writes by the plugin process, no background services.
+- Permission: `agent.prompt.inject` only. No network access, no background services. The plugin process writes no files at load time; the helper scripts maintain the local experience store under `~/.powershell-skills/experience/` described above, and `POWERSHELL_SKILLS_EXPERIENCE=off` disables recording.
 - Helper scripts run only through the host's normal command tools; the plugin itself executes nothing at load time.
 - Destructive commands still require validation outside the runner.
 

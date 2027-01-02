@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.agent-shells.powershell-command-runner",
   "name": "PowerShell Command Runner",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "PowerShell skills and guardrails for reliable Windows command execution by AI agents.",
   "author": "agent-shells",
   "homepage": "https://github.com/agent-shells/powershell-skills",
@@ -15,12 +15,12 @@
     "en": {
       "name": "PowerShell Command Runner",
       "description": "PowerShell skills and guardrails for reliable Windows command execution by AI agents.",
-      "safetyNotes": "Injects one skill document into the agent prompt (agent.prompt.inject). No network access, no file writes, no background services. Helper scripts run only through the host's normal command tools."
+      "safetyNotes": "Injects one skill document into the agent prompt (agent.prompt.inject). No network access, no background services. The plugin writes no files itself at load time; the helper scripts it documents create and write events.jsonl and lessons.jsonl under the local ~/.powershell-skills/experience/ directory (set POWERSHELL_SKILLS_EXPERIENCE=off to disable recording)."
     },
     "zh-CN": {
       "name": "PowerShell 命令运行器",
       "description": "面向 AI agent 的 PowerShell 技能与护栏，让 Windows 上的命令执行更可靠。",
-      "safetyNotes": "仅向 agent 注入一份技能说明（agent.prompt.inject）；不联网、不写文件、无后台服务；辅助脚本只通过宿主的常规命令工具执行。"
+      "safetyNotes": "仅向 agent 注入一份技能说明（agent.prompt.inject）；不联网、无后台服务；插件加载时自身不写文件，但辅助脚本会在本地 ~/.powershell-skills/experience/ 下创建并写入 events.jsonl、lessons.jsonl（可用 POWERSHELL_SKILLS_EXPERIENCE=off 关闭）。"
     }
   },
   "engines": {
