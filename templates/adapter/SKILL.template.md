@@ -59,6 +59,7 @@ Keep a private local experience store; nothing leaves this machine. It lives at 
 - After fixing a failure: run `../../../core/scripts/Add-AgentLesson.ps1 -Category <classification> -Symptom "<short symptom>" -SafePattern "<safe command shape>"` to record the lesson.
 - Helper failures from `Invoke-AgentCommand.ps1` and `Invoke-AgentPowerShell.ps1` are appended automatically as anonymous events; a model-recorded lesson becomes confirmed after two matching observed failures.
 - Periodically, or when the store has grown: run `../../../core/scripts/Get-AgentExperienceReport.ps1` for a local review, then `../../../core/scripts/Optimize-AgentExperience.ps1` to preview compaction and `-Apply` to write it.
+- Writes are local and explicit: `Add-AgentLesson.ps1` and the automatic event recorder append to `~/.powershell-skills/experience/lessons.jsonl` and `events.jsonl`, while `Optimize-AgentExperience.ps1 -Apply` rewrites both files in place; set `POWERSHELL_SKILLS_EXPERIENCE=off` to disable all recording.
 - Sharing is the only human step: offer `../../../core/scripts/Export-AgentExperience.ps1 -Id <id>` to draft a sanitized failure-corpus entry; the human reviews and submits it.
 
 ## Stop Rules
